@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, AlertTriangle, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import {
@@ -18,6 +18,8 @@ import {
   SlidingNumber,
   SPRING_SNAPPY,
 } from '../components/animate-ui/primitives';
+import { emitParticlesAroundElement } from '../components/animate-ui/particles';
+import { BorderBeam, SpotlightCard } from '../components/animate-ui/effects';
 
 export function GradesView() {
   const {
@@ -102,6 +104,37 @@ export function GradesView() {
     selectedMixId === 'custom' && creditMix.customPlan
       ? creditMix.customPlan
       : creditMix.options.find((o) => o.id === selectedMixId) ?? creditMix.options[0];
+
+  const simCardRef = useRef<HTMLDivElement>(null);
+  const customCardRef = useRef<HTMLDivElement>(null);
+  const [simCelebrateKey, setSimCelebrateKey] = useState(0);
+  const [customCelebrateKey, setCustomCelebrateKey] = useState(0);
+  const prevSimGpaRef = useRef(simGpa.cumulativeGpa4);
+  const prevReachedTargetRef = useRef<boolean | null>(null);
+
+  // Trigger BorderBeam + soft emerald wash + perimeter geometric particles when crossing Giỏi/Xuất sắc
+  useEffect(() => {
+    const prev = prevSimGpaRef.current;
+    const cur = simGpa.cumulativeGpa4;
+    prevSimGpaRef.current = cur;
+    if (!simGpa.hasSimulation) return;
+    if ((prev < 3.2 && cur >= 3.2) || (prev < 3.6 && cur >= 3.6)) {
+      setSimCelebrateKey((k) => k + 1);
+      emitParticlesAroundElement(simCardRef.current, 'milestone');
+    }
+  }, [simGpa.cumulativeGpa4, simGpa.hasSimulation]);
+
+  // Trigger BorderBeam + soft wash + perimeter geometric particles when custom slider reaches target GPA
+  const customReachedTarget = Boolean(
+    creditMix.customPlan && creditMix.customPlan.projectedGpa4 + 1e-6 >= targetGpa
+  );
+  useEffect(() => {
+    if (prevReachedTargetRef.current === false && customReachedTarget) {
+      setCustomCelebrateKey((k) => k + 1);
+      emitParticlesAroundElement(customCardRef.current, 'milestone');
+    }
+    prevReachedTargetRef.current = customReachedTarget;
+  }, [customReachedTarget]);
 
   return (
     <div className="space-y-5">
@@ -351,10 +384,12 @@ export function GradesView() {
 
           {/* Sticky right panel: what-if summary (design.md §5.2) */}
           <aside className="xl:sticky xl:top-6 xl:self-start">
-            <div
-              className="rounded-[12px] border p-5"
+            <SpotlightCard
+              className="rounded-[12px] border"
               style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
             >
+              <div ref={simCardRef} className="relative overflow-hidden rounded-[12px] p-5">
+                <BorderBeam triggerKey={simCelebrateKey} color="var(--positive)" softWash radius={12} />
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-medium text-[var(--text-primary)]">
                   GPA nếu đạt như dự kiến
@@ -407,7 +442,8 @@ export function GradesView() {
                   Đặt lại giả định
                 </button>
               ) : null}
-            </div>
+              </div>
+            </SpotlightCard>
           </aside>
         </motion.div>
       ) : (
@@ -606,34 +642,35 @@ export function GradesView() {
                   {creditMix.options.map((opt) => {
                     const active = selectedMixId === opt.id;
                     return (
-                      <motion.button
-                        key={opt.id}
-                        type="button"
-                        whileTap={{ scale: 0.985 }}
-                        onClick={() => setSelectedMixId(opt.id)}
-                        className="relative rounded-[10px] border p-3.5 text-left transition-colors"
-                        style={{
-                          backgroundColor: active ? 'transparent' : 'var(--bg-page)',
-                          borderColor: active ? 'transparent' : 'var(--hairline)',
-                        }}
-                      >
-                        {active ? (
-                          <MotionHighlightPill
-                            layoutId="credit-mix-pill"
-                            className="rounded-[10px]"
-                            style={{
-                              backgroundColor: 'var(--accent-soft)',
-                              border: '1px solid var(--accent)',
-                            }}
-                          />
-                        ) : null}
-                        <div className="relative z-10">
-                          <div className="text-[12px] font-medium text-[var(--text-secondary)]">{opt.label}</div>
-                          <div className="mt-1 text-[13px] font-medium text-[var(--text-primary)]">
-                            {opt.summaryText}
+                      <SpotlightCard key={opt.id} className="rounded-[10px]">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => setSelectedMixId(opt.id)}
+                          className="relative h-full w-full rounded-[10px] border p-3.5 text-left transition-colors"
+                          style={{
+                            backgroundColor: active ? 'transparent' : 'var(--bg-page)',
+                            borderColor: active ? 'transparent' : 'var(--hairline)',
+                          }}
+                        >
+                          {active ? (
+                            <MotionHighlightPill
+                              layoutId="credit-mix-pill"
+                              className="rounded-[10px]"
+                              style={{
+                                backgroundColor: 'var(--accent-soft)',
+                                border: '1px solid var(--accent)',
+                              }}
+                            />
+                          ) : null}
+                          <div className="relative z-10">
+                            <div className="text-[12px] font-medium text-[var(--text-secondary)]">{opt.label}</div>
+                            <div className="mt-1 text-[13px] font-medium text-[var(--text-primary)]">
+                              {opt.summaryText}
+                            </div>
                           </div>
-                        </div>
-                      </motion.button>
+                        </motion.button>
+                      </SpotlightCard>
                     );
                   })}
                 </div>
@@ -670,13 +707,15 @@ export function GradesView() {
                       );
                       return (
                         <motion.div
+                          ref={customCardRef}
                           layout
-                          className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border px-3.5 py-2.5 transition-colors"
+                          className="relative mt-2 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-[8px] border px-3.5 py-2.5 transition-colors"
                           style={{
                             backgroundColor: belowTarget ? 'var(--warning-soft)' : 'var(--bg-card)',
                             borderColor: belowTarget ? 'var(--warning)' : 'var(--hairline)',
                           }}
                         >
+                          <BorderBeam triggerKey={customCelebrateKey} color="var(--positive)" softWash radius={8} />
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               {entries.map(([letter, creds]) => (

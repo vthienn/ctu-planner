@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { emitParticlesFromElement } from './particles';
 
 export const SPRING_SNAPPY = {
   type: 'spring' as const,
@@ -126,9 +127,13 @@ export function AnimatedProgress({
   ariaLabel?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
+  const trackRef = useRef<HTMLDivElement>(null);
+  const hasSettledRef = useRef(false);
+
   return (
     <div
-      className="w-full overflow-hidden rounded-full"
+      ref={trackRef}
+      className="relative w-full overflow-hidden rounded-full"
       style={{ height, backgroundColor: 'var(--bg-raised)' }}
       role="progressbar"
       aria-label={ariaLabel}
@@ -137,12 +142,30 @@ export function AnimatedProgress({
       aria-valuemax={100}
     >
       <motion.div
-        className="h-full rounded-full"
+        className="relative h-full overflow-hidden rounded-full"
         initial={{ width: 0 }}
         animate={{ width: `${clamped}%` }}
         transition={{ duration: 0.95, delay, ease: PROGRESS_EASE }}
+        onAnimationComplete={() => {
+          if (clamped < 3 || hasSettledRef.current) return;
+          hasSettledRef.current = true;
+          emitParticlesFromElement(trackRef.current, 'settle', clamped / 100, 0.5);
+        }}
         style={{ backgroundColor: color }}
-      />
+      >
+        {/* Silk Sheen Sweep gliding seamlessly along the filled bar as it expands */}
+        <motion.span
+          aria-hidden="true"
+          initial={{ x: '-110%', opacity: 0.7 }}
+          animate={{ x: '240%', opacity: [0, 0.85, 0] }}
+          transition={{ duration: 0.95, delay, ease: PROGRESS_EASE }}
+          className="pointer-events-none absolute inset-y-0 w-1/2"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.48) 50%, transparent 100%)',
+          }}
+        />
+      </motion.div>
     </div>
   );
 }

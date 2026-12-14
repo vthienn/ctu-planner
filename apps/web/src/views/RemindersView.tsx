@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarPlus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Check, Trash2 } from 'lucide-react';
 import { usePlannerStore } from '../store';
 import type { ReminderItem } from '../db';
-import { EASE_OUT } from '../components/animate-ui/primitives';
+import { EASE_OUT, SPRING_SNAPPY } from '../components/animate-ui/primitives';
+import { emitParticlesAroundElement } from '../components/animate-ui/particles';
+import { BorderBeam, SpotlightCard, useActionFeedback } from '../components/animate-ui/effects';
 
 const KIND_LABELS: Record<ReminderItem['kind'], string> = {
   exam: 'Lịch thi',
@@ -19,6 +21,8 @@ export function RemindersView() {
   const [date, setDate] = useState('2027-01-15');
   const [kind, setKind] = useState<ReminderItem['kind']>('registration');
   const [note, setNote] = useState('');
+  const addBtnRef = useRef<HTMLButtonElement>(null);
+  const addFeedback = useActionFeedback();
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,6 +34,8 @@ export function RemindersView() {
       kind,
       note: note.trim() || undefined,
     });
+    addFeedback.triggerDone();
+    emitParticlesAroundElement(addBtnRef.current, 'success');
     setTitle('');
     setNote('');
   };
@@ -102,11 +108,11 @@ export function RemindersView() {
       </section>
 
       <aside>
-        <form
-          onSubmit={handleAdd}
-          className="rounded-[12px] border p-5 space-y-3.5"
+        <SpotlightCard
+          className="rounded-[12px] border"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
+        <form onSubmit={handleAdd} className="p-5 space-y-3.5">
           <h3 className="text-[15px] font-medium text-[var(--text-primary)]">Thêm mốc thủ công</h3>
           <label className="block space-y-1 text-[13px]">
             <span className="text-[var(--text-secondary)]">Tiêu đề</span>
@@ -159,14 +165,44 @@ export function RemindersView() {
             />
           </label>
           <button
+            ref={addBtnRef}
             type="submit"
-            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[8px] font-medium text-[13px]"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+            className="relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-[8px] font-medium text-[13px]"
+            style={{
+              backgroundColor: addFeedback.done ? 'var(--positive)' : 'var(--accent)',
+              color: 'var(--accent-ink)',
+            }}
           >
-            <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
-            Thêm mốc nhắc lịch
+            <BorderBeam triggerKey={addFeedback.doneKey} color="#ffffff" radius={8} />
+            <AnimatePresence mode="wait" initial={false}>
+              {addFeedback.done ? (
+                <motion.span
+                  key="rem-check"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex"
+                >
+                  <Check className="h-4 w-4" strokeWidth={2} />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="rem-plus"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex"
+                >
+                  <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
+                </motion.span>
+              )}
+            </AnimatePresence>
+            {addFeedback.done ? 'Đã thêm mốc' : 'Thêm mốc nhắc lịch'}
           </button>
         </form>
+        </SpotlightCard>
       </aside>
     </div>
   );

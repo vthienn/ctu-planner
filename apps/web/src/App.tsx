@@ -19,6 +19,8 @@ import {
 import { formatTermLabel, parseSyncBundle } from '@ctu-planner/schema';
 import { ViewStage } from './motion';
 import { MotionHighlightPill, SPRING_SNAPPY } from './components/animate-ui/primitives';
+import { ParticleOverlay, emitParticles } from './components/animate-ui/particles';
+import { useInnerRipple } from './components/animate-ui/effects';
 import { usePlannerStore, type NavTab } from './store';
 import { syncFromExtension } from './extensionBridge';
 import { ConsentModal } from './components/ConsentModal';
@@ -38,6 +40,61 @@ function formatTimestamp(iso?: string): string {
   if (Number.isNaN(d.getTime())) return 'Chưa đồng bộ';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function SidebarNavButton({
+  label,
+  active,
+  collapsed,
+  icon: Icon,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  collapsed: boolean;
+  icon: typeof LayoutDashboard;
+  onClick: () => void;
+}) {
+  const { triggerRipple, RippleLayer } = useInnerRipple();
+  return (
+    <button
+      type="button"
+      title={collapsed ? label : undefined}
+      aria-label={label}
+      onClick={(e) => {
+        triggerRipple(e);
+        onClick();
+      }}
+      className={`relative flex h-9 w-full items-center overflow-hidden rounded-[8px] text-left text-[14px] ${
+        collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
+      }`}
+      style={{
+        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+        fontWeight: active ? 500 : 400,
+      }}
+    >
+      {active ? (
+        <MotionHighlightPill
+          layoutId="sidebar-active-pill"
+          className="rounded-[8px]"
+          style={{ backgroundColor: 'var(--bg-card)', boxShadow: 'var(--shadow-sm)' }}
+        />
+      ) : null}
+      {RippleLayer}
+      <motion.span
+        animate={active ? { scale: [1, 1.18, 1], rotate: [0, -6, 0] } : { scale: 1, rotate: 0 }}
+        transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 inline-flex shrink-0"
+      >
+        <Icon
+          className="h-4 w-4"
+          strokeWidth={1.5}
+          style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
+        />
+      </motion.span>
+      {!collapsed ? <span className="relative z-10 truncate">{label}</span> : null}
+    </button>
+  );
 }
 
 export function App() {
@@ -82,6 +139,7 @@ export function App() {
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       setSyncFeedback('done', t('actions.syncedAt', { time: `${hh}:${mm}` }));
+      emitParticles({ x: window.innerWidth - 120, y: 44, preset: 'success' });
     } else {
       setSyncFeedback('error', res.message);
     }
@@ -133,6 +191,7 @@ export function App() {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
+    emitParticles({ x, y, preset: 'theme' });
     const endRadius = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y)
@@ -173,6 +232,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+    <ParticleOverlay reducedMotion={reducedMotion} />
     <div className="flex min-h-screen w-full" style={{ backgroundColor: 'var(--bg-page)' }}>
       {/* Desktop Sidebar (collapsible 248px <-> 64px with Motion spring) */}
       <motion.aside
@@ -216,70 +276,26 @@ export function App() {
           </div>
 
           <nav className="mt-5 space-y-1" aria-label="Điều hướng chính">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={sidebarCollapsed ? item.label : undefined}
-                  aria-label={item.label}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`relative flex h-9 w-full items-center rounded-[8px] text-left text-[14px] ${
-                    sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
-                  }`}
-                  style={{
-                    color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                    fontWeight: active ? 500 : 400,
-                  }}
-                >
-                  {active ? (
-                    <MotionHighlightPill
-                      layoutId="sidebar-active-pill"
-                      className="rounded-[8px]"
-                      style={{ backgroundColor: 'var(--bg-card)', boxShadow: 'var(--shadow-sm)' }}
-                    />
-                  ) : null}
-                  <Icon
-                    className="relative z-10 h-4 w-4 shrink-0"
-                    strokeWidth={1.5}
-                    style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
-                  />
-                  {!sidebarCollapsed ? <span className="relative z-10 truncate">{item.label}</span> : null}
-                </button>
-              );
-            })}
+            {navItems.map((item) => (
+              <SidebarNavButton
+                key={item.id}
+                label={item.label}
+                active={activeTab === item.id}
+                collapsed={sidebarCollapsed}
+                icon={item.icon}
+                onClick={() => setActiveTab(item.id)}
+              />
+            ))}
           </nav>
 
           <div className="mt-6 border-t pt-4" style={{ borderColor: 'var(--hairline)' }}>
-            <button
-              type="button"
-              title={sidebarCollapsed ? t('nav.data') : undefined}
-              aria-label={t('nav.data')}
+            <SidebarNavButton
+              label={t('nav.data')}
+              active={activeTab === 'data'}
+              collapsed={sidebarCollapsed}
+              icon={Shield}
               onClick={() => setActiveTab('data')}
-              className={`relative flex h-9 w-full items-center rounded-[8px] text-left text-[14px] ${
-                sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
-              }`}
-              style={{
-                color: activeTab === 'data' ? 'var(--accent)' : 'var(--text-secondary)',
-                fontWeight: activeTab === 'data' ? 500 : 400,
-              }}
-            >
-              {activeTab === 'data' ? (
-                <MotionHighlightPill
-                  layoutId="sidebar-active-pill"
-                  className="rounded-[8px]"
-                  style={{ backgroundColor: 'var(--bg-card)', boxShadow: 'var(--shadow-sm)' }}
-                />
-              ) : null}
-              <Shield
-                className="relative z-10 h-4 w-4 shrink-0"
-                strokeWidth={1.5}
-                style={{ color: activeTab === 'data' ? 'var(--accent)' : 'var(--text-muted)' }}
-              />
-              {!sidebarCollapsed ? <span className="relative z-10 truncate">{t('nav.data')}</span> : null}
-            </button>
+            />
           </div>
         </div>
 

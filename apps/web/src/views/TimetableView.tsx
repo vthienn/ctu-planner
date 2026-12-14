@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   ChevronRight,
   Image as ImageIcon,
   Layers,
@@ -23,7 +24,9 @@ import { hashCourseColor } from '@ctu-planner/ui-tokens';
 import { formatTermLabel, type Section, type Weekday } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
 import { TRANSITION_CLASSES } from '../motion';
-import { EASE_OUT, MotionHighlightPill, SPRING_SNAPPY, SlidingNumber } from '../components/animate-ui/primitives';
+import { EASE_OUT, MotionHighlightPill, SPRING_GENTLE, SPRING_SNAPPY, SlidingNumber } from '../components/animate-ui/primitives';
+import { emitParticlesAroundElement } from '../components/animate-ui/particles';
+import { BorderBeam, SpotlightCard, useActionFeedback } from '../components/animate-ui/effects';
 import { PeriodStrip } from '../components/PeriodStrip';
 import { ShareTimetableModal } from '../components/ShareTimetableModal';
 
@@ -48,6 +51,7 @@ const PERIOD_HOURS: Record<number, { start: string; end: string }> = {
 
 interface GridBlock {
   key: string;
+  slotId: string;
   courseCode: string;
   courseName: string;
   groupCode: string;
@@ -103,6 +107,12 @@ export function TimetableView() {
   const [groupQuery, setGroupQuery] = useState('');
   const [hoveredPreview, setHoveredPreview] = useState<{ courseCode: string; groupCode: string } | null>(null);
   const [hoveredBlock, setHoveredBlock] = useState<GridBlock | null>(null);
+  const [pickedPulse, setPickedPulse] = useState<{ courseCode: string; key: number }>({
+    courseCode: '',
+    key: 0,
+  });
+  const optimizerBtnRef = useRef<HTMLButtonElement>(null);
+  const optFeedback = useActionFeedback();
 
   const isDark =
     theme === 'dark' ||
@@ -171,14 +181,17 @@ export function TimetableView() {
       const isPreview =
         hoveredPreview?.courseCode === sec.courseCode && hoveredPreview?.groupCode === sec.groupCode;
       const isConflicted = conflictCourseSet.has(sec.courseCode);
+      let slotIdx = 0;
       for (const m of sec.meetings) {
         const weeksLabel = m.weeks.length > 0 ? `Tuần ${formatWeeksRange(m.weeks)}` : '';
         for (const run of splitContiguous(m.periods)) {
           const endP = run.start + run.len - 1;
           const startH = PERIOD_HOURS[run.start]?.start ?? '';
           const endH = PERIOD_HOURS[endP]?.end ?? '';
+          const slotId = `${sec.courseCode}-${slotIdx++}`;
           out.push({
             key: `${sec.courseCode}:${sec.groupCode}:${m.weekday}:${run.start}`,
+            slotId,
             courseCode: sec.courseCode,
             courseName: sec.courseName,
             groupCode: sec.groupCode,
@@ -216,6 +229,9 @@ export function TimetableView() {
       ? base.picks.filter((p) => p.courseCode !== courseCode)
       : [...base.picks.filter((p) => p.courseCode !== courseCode), { courseCode, groupCode }];
     await saveScenario({ ...base, picks: nextPicks });
+    if (!exists) {
+      setPickedPulse((prev) => ({ courseCode, key: prev.key + 1 }));
+    }
   };
 
   const duplicateCurrent = async () => {
@@ -248,6 +264,8 @@ export function TimetableView() {
       createdAt: new Date().toISOString(),
     });
     setActiveTopTab('scenario');
+    optFeedback.triggerDone();
+    emitParticlesAroundElement(optimizerBtnRef.current, 'success');
   };
 
   const expandedGroups = useMemo(() => {
@@ -529,13 +547,42 @@ export function TimetableView() {
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-medium text-[var(--text-primary)]">Đề xuất xếp lịch tự động</span>
                 <button
+                  ref={optimizerBtnRef}
                   type="button"
                   onClick={runOptimizer}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium"
-                  style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                  className="relative inline-flex h-8 items-center gap-1.5 overflow-hidden rounded-[8px] border px-2.5 text-[12px] font-medium"
+                  style={{
+                    borderColor: optFeedback.done ? 'var(--positive)' : 'var(--accent)',
+                    color: optFeedback.done ? 'var(--positive)' : 'var(--accent)',
+                  }}
                 >
-                  <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Tìm phương án
+                  <BorderBeam triggerKey={optFeedback.doneKey} color="var(--positive)" radius={8} />
+                  <AnimatePresence mode="wait" initial={false}>
+                    {optFeedback.done ? (
+                      <motion.span
+                        key="opt-check"
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.6, opacity: 0 }}
+                        transition={SPRING_SNAPPY}
+                        className="inline-flex"
+                      >
+                        <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="opt-sparkles"
+                        initial={{ scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.6, opacity: 0 }}
+                        transition={SPRING_SNAPPY}
+                        className="inline-flex"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  {optFeedback.done ? 'Đã tạo' : 'Tìm phương án'}
                 </button>
               </div>
               <div className="flex flex-wrap gap-3 text-[12px] text-[var(--text-secondary)]">
@@ -636,6 +683,7 @@ export function TimetableView() {
                   </div>
                 ) : null}
 
+                <LayoutGroup id="tt-group-options">
                 <div className="max-h-[480px] space-y-2 overflow-y-auto pr-0.5">
                   {expandedGroups.map((g) => {
                     const isPicked = selectedSections.some(
@@ -647,74 +695,99 @@ export function TimetableView() {
                     const conflictCount = countConflictsForCandidate(g);
 
                     return (
-                      <button
-                        key={`${g.courseCode}:${g.groupCode}`}
-                        type="button"
-                        onMouseEnter={() =>
-                          setHoveredPreview({ courseCode: g.courseCode, groupCode: g.groupCode })
-                        }
-                        onFocus={() =>
-                          setHoveredPreview({ courseCode: g.courseCode, groupCode: g.groupCode })
-                        }
-                        onClick={() => pickGroup(g.courseCode, g.groupCode)}
-                        className="relative w-full rounded-[8px] border p-2.5 text-left"
-                        style={
-                          isPicked
-                            ? {
+                      <SpotlightCard key={`${g.courseCode}:${g.groupCode}`} className="rounded-[8px]">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.985 }}
+                          onMouseEnter={() =>
+                            setHoveredPreview({ courseCode: g.courseCode, groupCode: g.groupCode })
+                          }
+                          onFocus={() =>
+                            setHoveredPreview({ courseCode: g.courseCode, groupCode: g.groupCode })
+                          }
+                          onClick={() => pickGroup(g.courseCode, g.groupCode)}
+                          className="relative w-full rounded-[8px] border p-2.5 text-left transition-colors"
+                          style={{
+                            backgroundColor: isPicked ? 'transparent' : 'var(--bg-page)',
+                            borderColor: isPicked
+                              ? 'transparent'
+                              : isHovering
+                              ? 'var(--hairline-strong)'
+                              : 'var(--hairline)',
+                          }}
+                        >
+                          {isPicked ? (
+                            <MotionHighlightPill
+                              layoutId="tt-group-picked-pill"
+                              className="rounded-[8px]"
+                              style={{
                                 backgroundColor: 'var(--accent-soft)',
-                                borderColor: 'var(--accent)',
-                              }
-                            : {
-                                backgroundColor: 'var(--bg-page)',
-                                borderColor: isHovering ? 'var(--hairline-strong)' : 'var(--hairline)',
-                              }
-                        }
-                      >
-                        {isHovering && !isPicked ? (
-                          <MotionHighlightPill
-                            layoutId="tt-group-hover-highlight"
-                            className="rounded-[7px]"
-                            style={{ backgroundColor: 'var(--bg-raised)' }}
-                          />
-                        ) : null}
-                        <div className="relative z-10">
-                        <div className="flex items-center justify-between gap-2 text-[12px]">
-                          <span className="font-mono-num font-medium text-[var(--text-primary)]">
-                            Nhóm {g.groupCode}
-                            {isPicked ? ' (đang chọn)' : ''}
-                          </span>
-                          {conflictCount > 0 ? (
-                            <span className="font-mono-num text-[11px]" style={{ color: 'var(--negative)' }}>
-                              Trùng ({conflictCount})
-                            </span>
-                          ) : (
-                            <span className="text-[11px]" style={{ color: 'var(--positive)' }}>
-                              Không trùng
-                            </span>
-                          )}
-                        </div>
-                        {g.instructor ? (
-                          <div className="mt-0.5 truncate text-[12px] text-[var(--text-muted)]">
-                            {g.instructor}
-                          </div>
-                        ) : null}
-                        <div className="mt-1.5 space-y-1">
-                          {g.meetings.map((m, idx) => (
-                            <PeriodStrip
-                              key={idx}
-                              courseCode={g.courseCode}
-                              weekday={m.weekday}
-                              periods={m.periods}
-                              room={m.room}
-                              isDark={isDark}
+                                border: '1px solid var(--accent)',
+                              }}
                             />
-                          ))}
-                        </div>
-                        </div>
-                      </button>
+                          ) : null}
+                          {isHovering && !isPicked ? (
+                            <MotionHighlightPill
+                              layoutId="tt-group-hover-highlight"
+                              className="rounded-[8px]"
+                              style={{ backgroundColor: 'var(--bg-raised)' }}
+                            />
+                          ) : null}
+                          <div className="relative z-10">
+                          <div className="flex items-center justify-between gap-2 text-[12px]">
+                            <span className="font-mono-num inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                              <span>Nhóm {g.groupCode}</span>
+                              <AnimatePresence initial={false}>
+                                {isPicked ? (
+                                  <motion.span
+                                    key="picked-badge"
+                                    initial={{ opacity: 0, scale: 0.7 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.7 }}
+                                    transition={SPRING_SNAPPY}
+                                    className="inline-flex items-center gap-0.5 text-[11px]"
+                                    style={{ color: 'var(--accent)' }}
+                                  >
+                                    <Check className="h-3 w-3" strokeWidth={2} />
+                                    đang chọn
+                                  </motion.span>
+                                ) : null}
+                              </AnimatePresence>
+                            </span>
+                            {conflictCount > 0 ? (
+                              <span className="font-mono-num text-[11px]" style={{ color: 'var(--negative)' }}>
+                                Trùng ({conflictCount})
+                              </span>
+                            ) : (
+                              <span className="text-[11px]" style={{ color: 'var(--positive)' }}>
+                                Không trùng
+                              </span>
+                            )}
+                          </div>
+                          {g.instructor ? (
+                            <div className="mt-0.5 truncate text-[12px] text-[var(--text-muted)]">
+                              {g.instructor}
+                            </div>
+                          ) : null}
+                          <div className="mt-1.5 space-y-1">
+                            {g.meetings.map((m, idx) => (
+                              <PeriodStrip
+                                key={idx}
+                                courseCode={g.courseCode}
+                                weekday={m.weekday}
+                                periods={m.periods}
+                                room={m.room}
+                                isDark={isDark}
+                              />
+                            ))}
+                          </div>
+                          </div>
+                        </motion.button>
+                      </SpotlightCard>
                     );
                   })}
                 </div>
+                </LayoutGroup>
               </motion.div>
             ) : (
               <motion.div
@@ -732,8 +805,8 @@ export function TimetableView() {
                   const col = hashCourseColor(courseCode);
 
                   return (
+                    <SpotlightCard key={courseCode} className="rounded-[12px]">
                     <button
-                      key={courseCode}
                       type="button"
                       onClick={() => setExpandedCourseCode(courseCode)}
                       className={`w-full rounded-[12px] border p-3.5 text-left hover:bg-[var(--bg-raised)] ${TRANSITION_CLASSES.surface}`}
@@ -783,6 +856,7 @@ export function TimetableView() {
                         </div>
                       ) : null}
                     </button>
+                    </SpotlightCard>
                   );
                 })}
               </motion.div>
@@ -932,19 +1006,20 @@ export function TimetableView() {
 
                   return (
                     <motion.div
-                      key={b.key}
+                      key={b.slotId}
                       layout
-                      initial={{ opacity: 0, scale: 0.96 }}
+                      layoutId={`tt-block-${b.slotId}`}
+                      initial={{ opacity: 0, scale: 0.95 }}
                       animate={
                         b.isConflicted
                           ? { opacity: 1, scale: 1, x: [0, -4, 4, -2, 2, 0] }
-                          : { opacity: 1, scale: 1, x: 0 }
+                          : { opacity: b.isPreview ? 0.92 : 1, scale: 1, x: 0 }
                       }
-                      exit={{ opacity: 0, scale: 0.95 }}
+                      exit={{ opacity: 0, scale: 0.94 }}
                       transition={
                         b.isConflicted
-                          ? { layout: SPRING_SNAPPY, x: { duration: 0.34, ease: 'easeInOut' }, duration: 0.18 }
-                          : { layout: SPRING_SNAPPY, duration: 0.18, ease: EASE_OUT }
+                          ? { layout: SPRING_GENTLE, x: { duration: 0.34, ease: 'easeInOut' }, duration: 0.18 }
+                          : { layout: SPRING_GENTLE, duration: 0.2, ease: EASE_OUT }
                       }
                       onMouseEnter={() => setHoveredBlock(b)}
                       onMouseLeave={() => setHoveredBlock((cur) => (cur?.key === b.key ? null : cur))}
@@ -962,9 +1037,16 @@ export function TimetableView() {
                           : 'var(--hairline-strong)',
                         borderLeftWidth: 3,
                         borderLeftColor: accentBar,
-                        zIndex: isTooltipOpen ? 30 : 10,
+                        zIndex: isTooltipOpen ? 30 : b.isPreview ? 20 : 10,
                       }}
                     >
+                      {pickedPulse.courseCode === b.courseCode && !b.isPreview ? (
+                        <BorderBeam
+                          triggerKey={pickedPulse.key}
+                          color={b.isConflicted ? 'var(--negative)' : 'var(--accent)'}
+                          radius={7}
+                        />
+                      ) : null}
                       <AnimatePresence>
                         {isTooltipOpen ? (
                           <motion.div

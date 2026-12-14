@@ -14,6 +14,7 @@ import {
   SPRING_GENTLE,
   SlidingNumber,
 } from '../components/animate-ui/primitives';
+import { SpotlightCard } from '../components/animate-ui/effects';
 
 const STATUS_LABELS: Record<CourseStatus, string> = {
   missing: 'Còn thiếu',
@@ -147,7 +148,7 @@ export function ProgressView() {
       {importError ? <ErrorBanner message={importError} /> : null}
 
       {/* Main total progress bar */}
-      <section
+      <SpotlightCard
         className="rounded-[12px] border p-5"
         style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
       >
@@ -190,11 +191,11 @@ export function ProgressView() {
             </div>
           ))}
         </div>
-      </section>
+      </SpotlightCard>
 
       {/* Condition courses + Grade distribution chart */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section
+        <SpotlightCard
           className="rounded-[12px] border p-5"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
@@ -263,9 +264,9 @@ export function ProgressView() {
               </span>
             </li>
           </ul>
-        </section>
+        </SpotlightCard>
 
-        <section
+        <SpotlightCard
           className="rounded-[12px] border p-5"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
@@ -301,7 +302,7 @@ export function ProgressView() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </section>
+        </SpotlightCard>
       </div>
 
       {/* Filterable course list */}

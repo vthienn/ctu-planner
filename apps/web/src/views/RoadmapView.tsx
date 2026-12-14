@@ -13,6 +13,8 @@ import {
   StaggerContainer,
   StaggerItem,
 } from '../components/animate-ui/primitives';
+import { emitParticlesAroundElement } from '../components/animate-ui/particles';
+import { BorderBeam, SpotlightCard, useActionFeedback } from '../components/animate-ui/effects';
 import { PlanEditorView } from './PlanEditorView';
 
 export function RoadmapView() {
@@ -24,6 +26,8 @@ export function RoadmapView() {
   const [editingPlan, setEditingPlan] = useState(false);
   const [inspectedCourse, setInspectedCourse] = useState<RoadmapCourseSuggestion | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const dropzoneRef = useRef<HTMLDivElement>(null);
+  const pdfFeedback = useActionFeedback();
 
   const columns = useMemo(
     () =>
@@ -46,6 +50,8 @@ export function RoadmapView() {
       setImportSuccess(
         `Đã nhập kế hoạch học tập PDF: ${parsed.plan.length} học phần (${parsed.totalCreditsRequired} TC, kèm môn tiên quyết).`
       );
+      pdfFeedback.triggerDone();
+      emitParticlesAroundElement(dropzoneRef.current, 'success');
     } catch (err) {
       setImportError(
         err instanceof Error ? err.message : 'Không đọc được file PDF kế hoạch học tập.'
@@ -122,7 +128,9 @@ export function RoadmapView() {
       </div>
 
       {/* Drag-and-drop PDF upload zone */}
+      <SpotlightCard className="rounded-[12px]">
       <div
+        ref={dropzoneRef}
         role="button"
         tabIndex={0}
         onClick={() => !parsing && fileRef.current?.click()}
@@ -147,12 +155,13 @@ export function RoadmapView() {
             setImportError('Chỉ hỗ trợ file kế hoạch học tập định dạng .pdf.');
           }
         }}
-        className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed px-5 py-4 transition-colors"
+        className="relative flex cursor-pointer flex-wrap items-center justify-between gap-3 overflow-hidden rounded-[12px] border border-dashed px-5 py-4 transition-colors"
         style={{
           backgroundColor: draggingPdf ? 'var(--accent-soft)' : 'var(--bg-card)',
           borderColor: draggingPdf ? 'var(--accent)' : 'var(--hairline-strong)',
         }}
       >
+        <BorderBeam triggerKey={pdfFeedback.doneKey} color="var(--positive)" softWash radius={12} />
         <div className="flex items-center gap-3">
           <motion.div
             animate={draggingPdf ? { y: [-2, 2, -2], scale: 1.06 } : { y: 0, scale: 1 }}
@@ -182,6 +191,7 @@ export function RoadmapView() {
           Nhập kế hoạch học tập
         </span>
       </div>
+      </SpotlightCard>
 
       {!bundle?.curriculum ? (
         <InfoBanner>

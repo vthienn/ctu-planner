@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toPng } from 'html-to-image';
-import { Download, X } from 'lucide-react';
+import { Check, Download, X } from 'lucide-react';
 import { hashCourseColor } from '@ctu-planner/ui-tokens';
 import type { Section, Weekday } from '@ctu-planner/schema';
-import { AnimatedModal, EASE_OUT, MotionHighlightPill, SPRING_GENTLE } from './animate-ui/primitives';
+import { AnimatedModal, EASE_OUT, MotionHighlightPill, SPRING_GENTLE, SPRING_SNAPPY } from './animate-ui/primitives';
+import { emitParticlesAroundElement } from './animate-ui/particles';
+import { BorderBeam, useActionFeedback } from './animate-ui/effects';
 
 interface ShareTimetableModalProps {
   open: boolean;
@@ -75,6 +77,8 @@ export function ShareTimetableModal({
   const [showIdentity, setShowIdentity] = useState(false);
   const [exporting, setExporting] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const downloadBtnRef = useRef<HTMLButtonElement>(null);
+  const dlFeedback = useActionFeedback();
 
   const { days, maxPeriod, blocks, totalCredits } = useMemo(() => {
     const hasSunday = sections.some((s) => s.meetings.some((m) => m.weekday === 8));
@@ -127,6 +131,8 @@ export function ShareTimetableModal({
       a.href = dataUrl;
       a.download = `tkb-ctu-${ratio.replace(':', 'x')}.png`;
       a.click();
+      dlFeedback.triggerDone();
+      emitParticlesAroundElement(downloadBtnRef.current, 'success');
     } finally {
       setExporting(false);
     }
@@ -468,14 +474,43 @@ export function ShareTimetableModal({
             Đóng
           </button>
           <button
+            ref={downloadBtnRef}
             type="button"
             disabled={exporting}
             onClick={handleDownload}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] px-4 text-[13px] font-medium"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+            className="relative inline-flex h-9 items-center gap-1.5 overflow-hidden rounded-[8px] px-4 text-[13px] font-medium"
+            style={{
+              backgroundColor: dlFeedback.done ? 'var(--positive)' : 'var(--accent)',
+              color: 'var(--accent-ink)',
+            }}
           >
-            <Download className="h-4 w-4" strokeWidth={1.5} />
-            {exporting ? 'Đang tạo ảnh' : 'Tải ảnh PNG'}
+            <BorderBeam triggerKey={dlFeedback.doneKey} color="#ffffff" radius={8} />
+            <AnimatePresence mode="wait" initial={false}>
+              {dlFeedback.done ? (
+                <motion.span
+                  key="dl-check"
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex"
+                >
+                  <Check className="h-4 w-4" strokeWidth={2} />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="dl-icon"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex"
+                >
+                  <Download className="h-4 w-4" strokeWidth={1.5} />
+                </motion.span>
+              )}
+            </AnimatePresence>
+            {exporting ? 'Đang tạo ảnh' : dlFeedback.done ? 'Đã tải ảnh' : 'Tải ảnh PNG'}
           </button>
         </div>
     </AnimatedModal>

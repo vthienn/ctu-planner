@@ -4,6 +4,7 @@ import { parseSyncBundle } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
 import { ErrorBanner } from '../components/StateBlocks';
 import { StaggerContainer, StaggerItem } from '../components/animate-ui/primitives';
+import { SpotlightCard } from '../components/animate-ui/effects';
 
 interface DataPrivacyViewProps {
   onTriggerSync: () => void;
@@ -77,10 +78,11 @@ export function DataPrivacyView({ onTriggerSync }: DataPrivacyViewProps) {
       ) : null}
 
       {/* Extension connection */}
-      <StaggerItem
-        className="rounded-[12px] border p-5 space-y-4"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
-      >
+      <StaggerItem>
+        <SpotlightCard
+          className="rounded-[12px] border p-5 space-y-4"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+        >
         <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Kết nối tiện ích trình duyệt</h2>
         <p className="text-[13px] text-[var(--text-secondary)]">
           Nhập Extension ID từ trang <code className="font-mono-num">chrome://extensions</code> khi cài bản phát triển (Load unpacked) để tiện ích tự động lấy bảng điểm và kế hoạch học tập.
@@ -104,13 +106,15 @@ export function DataPrivacyView({ onTriggerSync }: DataPrivacyViewProps) {
             Đồng bộ dữ liệu
           </button>
         </div>
+        </SpotlightCard>
       </StaggerItem>
 
       {/* Stored data summary */}
-      <StaggerItem
-        className="rounded-[12px] border p-5"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
-      >
+      <StaggerItem>
+        <SpotlightCard
+          className="rounded-[12px] border p-5"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+        >
         <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Dữ liệu đang lưu trên máy này</h2>
         <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
           Lưu cục bộ trong IndexedDB của trình duyệt, không gửi lên máy chủ bên ngoài.
@@ -194,13 +198,15 @@ export function DataPrivacyView({ onTriggerSync }: DataPrivacyViewProps) {
             }}
           />
         </div>
+        </SpotlightCard>
       </StaggerItem>
 
       {/* Accessibility & motion preference */}
-      <StaggerItem
-        className="rounded-[12px] border p-5"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
-      >
+      <StaggerItem>
+        <SpotlightCard
+          className="rounded-[12px] border p-5"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+        >
         <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Hiệu năng & chuyển động</h2>
         <label className="mt-3 flex cursor-pointer items-center justify-between gap-4 text-[13px]">
           <div>
@@ -216,30 +222,33 @@ export function DataPrivacyView({ onTriggerSync }: DataPrivacyViewProps) {
             className="h-4 w-4 shrink-0 accent-[var(--accent)]"
           />
         </label>
+        </SpotlightCard>
       </StaggerItem>
 
       {/* Danger zone */}
-      <StaggerItem
-        className="rounded-[12px] border p-5"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
-      >
-        <h2 className="text-[15px] font-medium text-[var(--negative)]">Xóa toàn bộ dữ liệu</h2>
-        <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-          Xóa sạch IndexedDB, trạng thái đồng ý và toàn bộ phương án thời khóa biểu trên trình duyệt này.
-        </p>
-        <button
-          type="button"
-          onClick={handleDeleteAll}
-          className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium"
-          style={{
-            borderColor: 'var(--negative)',
-            color: 'var(--negative)',
-            backgroundColor: 'var(--negative-soft)',
-          }}
+      <StaggerItem>
+        <SpotlightCard
+          className="rounded-[12px] border p-5"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
-          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
-          Xóa toàn bộ dữ liệu
-        </button>
+          <h2 className="text-[15px] font-medium text-[var(--negative)]">Xóa toàn bộ dữ liệu</h2>
+          <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
+            Xóa sạch IndexedDB, trạng thái đồng ý và toàn bộ phương án thời khóa biểu trên trình duyệt này.
+          </p>
+          <button
+            type="button"
+            onClick={handleDeleteAll}
+            className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium"
+            style={{
+              borderColor: 'var(--negative)',
+              color: 'var(--negative)',
+              backgroundColor: 'var(--negative-soft)',
+            }}
+          >
+            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+            Xóa toàn bộ dữ liệu
+          </button>
+        </SpotlightCard>
       </StaggerItem>
     </StaggerContainer>
   );
