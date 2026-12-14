@@ -1,17 +1,24 @@
 {
   "manifest_version": 3,
-  "name": "CTU Planner Sync (Không chính thức)",
+  "name": "Sổ Điểm Sync",
   "version": "0.1.0",
-  "description": "Đọc bảng điểm và kế hoạch học tập từ hệ thống CTU (chỉ đọc, lưu cục bộ) để chuyển sang ứng dụng CTU Planner. Không phải sản phẩm chính thức của Trường Đại học Cần Thơ.",
-  "permissions": ["storage", "tabs"],
+  "description": "Đọc bảng điểm và kế hoạch học tập từ hệ thống CTU (chỉ đọc, lưu cục bộ) cho ứng dụng web đi kèm. Không phải sản phẩm chính thức của Trường Đại học Cần Thơ.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["storage"],
   "host_permissions": [
-    "https://dkmh.ctu.edu.vn/*",
-    "https://dkmhfe.ctu.edu.vn/*"
+    "https://dkmh.ctu.edu.vn/*"
   ],
   "externally_connectable": {
     "matches": [
-      "http://localhost:*/*",
-      "http://127.0.0.1:*/*"
+      "http://localhost:5173/*",
+      "http://127.0.0.1:5173/*",
+      "http://localhost:4173/*",
+      "http://127.0.0.1:4173/*"
     ]
   },
   "background": {
@@ -19,7 +26,13 @@
     "type": "module"
   },
   "action": {
-    "default_title": "CTU Planner Sync",
-    "default_popup": "popup.html"
+    "default_title": "Sổ Điểm Sync",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
   }
 }

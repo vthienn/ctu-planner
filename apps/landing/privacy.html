@@ -3,46 +3,143 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chính sách quyền riêng tư — CTU Planner</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <title>Chính sách quyền riêng tư / Privacy Policy — CTU Planner &amp; Sổ Điểm Sync</title>
+    <meta
+      name="description"
+      content="Chính sách quyền riêng tư song ngữ Việt - Anh cho tiện ích Sổ Điểm Sync và ứng dụng web CTU Planner. Không phải sản phẩm chính thức của Trường Đại học Cần Thơ."
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div
+      role="note"
+      style="background:var(--bg-sidebar);border-bottom:1px solid var(--hairline);padding:8px 16px;text-align:center;font-size:12px;color:var(--text-secondary)"
+    >
+      Không phải sản phẩm chính thức của Trường Đại học Cần Thơ. · Not an official product of Can Tho University.
+    </div>
+
     <header class="site-header">
       <div class="wrap nav-inner">
-        <a class="wordmark" href="index.html">CTU Planner</a>
-        <a class="btn btn-secondary btn-sm" href="index.html">Quay lại trang chủ</a>
+        <a class="wordmark" href="/">CTU Planner</a>
+        <nav class="nav-links" aria-label="Ngôn ngữ chính sách">
+          <a href="#tieng-viet">Tiếng Việt</a>
+          <a href="#english">English</a>
+        </nav>
+        <a class="btn btn-secondary btn-sm" href="/">Quay lại trang chủ</a>
       </div>
     </header>
 
     <main id="main">
-      <section>
-        <div class="wrap" style="max-width:760px">
+      <section id="tieng-viet">
+        <div class="wrap" style="max-width:780px">
           <h1 style="font-size:32px;font-weight:500;margin:0">Chính sách quyền riêng tư</h1>
-          <p class="sec-lead">Cập nhật lần cuối: 13/12/2026</p>
-
-          <h2 style="font-size:20px;margin-top:32px">1. Dữ liệu được thu thập</h2>
-          <p>
-            Khi bạn bấm <strong>Đồng bộ dữ liệu</strong> và xác nhận đồng ý, tiện ích chỉ đọc các trường phục vụ tính toán học tập từ phiên đăng nhập CTU của chính bạn: MSSV, họ tên, lớp, ngành học, kế hoạch học tập toàn khóa, bảng điểm các học kỳ và danh sách học phần đăng ký.
+          <p class="sec-lead">
+            Áp dụng cho tiện ích trình duyệt <strong>Sổ Điểm Sync</strong> (So Diem Sync) và ứng dụng web đi kèm <strong>CTU Planner</strong>. Cập nhật lần cuối: 14/12/2026.
           </p>
 
-          <h2 style="font-size:20px;margin-top:28px">2. Dữ liệu không bao giờ thu thập</h2>
+          <h2 style="font-size:19px;margin-top:28px">1. Tuyên bố độc lập</h2>
           <p>
-            Chúng tôi không thu thập, lưu trữ hay truyền tải: mật khẩu, cookie đăng nhập, ngày sinh, địa chỉ liên lạc, địa chỉ hộ khẩu, số điện thoại hoặc thông tin gia đình.
+            Sổ Điểm Sync và ứng dụng web đi kèm là dự án độc lập do sinh viên phát triển nhằm hỗ trợ tra cứu GPA, tiến trình tín chỉ và sắp xếp thời khóa biểu. <strong>Không phải sản phẩm chính thức của Trường Đại học Cần Thơ.</strong>
           </p>
 
-          <h2 style="font-size:20px;margin-top:28px">3. Nơi lưu trữ và quyền xóa dữ liệu</h2>
+          <h2 style="font-size:19px;margin-top:24px">2. Dữ liệu được đọc từ hệ thống CTU</h2>
           <p>
-            Toàn bộ dữ liệu được lưu cục bộ trong IndexedDB trên chính trình duyệt của bạn. Không có máy chủ bên thứ ba lưu trữ bảng điểm hay thông tin sinh viên. Bạn có thể xuất hoặc xóa toàn bộ dữ liệu bất kỳ lúc nào tại mục <strong>Dữ liệu &amp; quyền riêng tư</strong>.
+            Tiện ích chỉ hoạt động khi bạn chủ động bấm <strong>Đồng bộ dữ liệu</strong> (và đã xác nhận đồng ý) trên phiên đăng nhập sẵn có của chính bạn tại <code>https://dkmh.ctu.edu.vn/*</code>. Các trường dữ liệu được đọc ở chế độ <strong>chỉ đọc (read-only)</strong> gồm:
+          </p>
+          <ul style="color:var(--text-secondary);padding-left:20px;line-height:1.7">
+            <li>Thông tin học vụ cơ bản: mã số sinh viên (MSSV), họ tên, mã lớp, ngành/chương trình đào tạo, khóa học, khoa/trường trực thuộc và họ tên cố vấn học tập.</li>
+            <li>Kế hoạch học tập toàn khóa (KHHT).</li>
+            <li>Bảng điểm cá nhân (Mẫu D5050A0) và bảng điểm học kỳ hiện tại chưa chốt.</li>
+            <li>Danh sách học phần đã đăng ký trong học kỳ hiện tại (nếu có).</li>
+          </ul>
+          <p>
+            <strong>Dữ liệu không bao giờ thu thập:</strong> mật khẩu, phiên/cookie đăng nhập, ngày sinh, địa chỉ liên lạc, địa chỉ hộ khẩu, số điện thoại, email cá nhân hay thông tin gia đình.
           </p>
 
-          <h2 style="font-size:20px;margin-top:28px">4. Quyền chỉ đọc</h2>
+          <h2 style="font-size:19px;margin-top:24px">3. Quyền chỉ đọc</h2>
           <p>
-            Tiện ích chỉ thực hiện yêu cầu đọc dữ liệu (GET hoặc POST in bảng điểm). Tiện ích không bao giờ gửi thao tác đăng ký học phần, rút học phần hay chỉnh sửa thông tin sinh viên trên hệ thống của trường.
+            Tiện ích chỉ thực hiện yêu cầu đọc dữ liệu (<code>GET</code> các trang thông tin và <code>POST</code> in bảng điểm D5050A0 bằng chính các trường ẩn do biểu mẫu hệ thống CTU sinh ra trong phiên đăng nhập hiện tại). Tiện ích không bao giờ tự đăng ký học phần, rút học phần, nộp phiếu đánh giá hay thay đổi bất kỳ dữ liệu nào trên hệ thống của trường.
           </p>
 
-          <h2 style="font-size:20px;margin-top:28px">5. Tuyên bố độc lập</h2>
+          <h2 style="font-size:19px;margin-top:24px">4. Nơi lưu trữ cục bộ &amp; cam kết không truyền dữ liệu ra ngoài</h2>
+          <ul style="color:var(--text-secondary);padding-left:20px;line-height:1.7">
+            <li><strong>Trên tiện ích Sổ Điểm Sync:</strong> chỉ lưu thời điểm đồng bộ gần nhất và bản chụp JSON gần nhất cục bộ trong <code>chrome.storage.local</code> để hỗ trợ xuất file dự phòng.</li>
+            <li><strong>Trên ứng dụng web đi kèm:</strong> lưu toàn bộ bảng điểm, kế hoạch học tập, giả định mô phỏng GPA, phương án thời khóa biểu và mốc nhắc lịch cục bộ trong <code>IndexedDB</code> trên chính trình duyệt của bạn.</li>
+            <li><strong>Không máy chủ thu thập, không theo dõi:</strong> không có máy chủ backend lưu trữ dữ liệu sinh viên, không tích hợp công cụ phân tích hành vi (analytics/tracking), không quảng cáo và không bán hay chia sẻ dữ liệu cho bên thứ ba.</li>
+          </ul>
+
+          <h2 style="font-size:19px;margin-top:24px">5. Cách xóa toàn bộ dữ liệu</h2>
+          <ul style="color:var(--text-secondary);padding-left:20px;line-height:1.7">
+            <li>Trong ứng dụng web: mở mục <strong>Dữ liệu &amp; quyền riêng tư</strong> và bấm <strong>Xóa toàn bộ dữ liệu</strong> để xóa sạch <code>IndexedDB</code>, trạng thái đồng ý và mọi phương án đã lưu.</li>
+            <li>Trong tiện ích Sổ Điểm Sync: gỡ cài đặt tiện ích hoặc xóa dữ liệu trang của tiện ích trong <code>edge://extensions</code> / <code>chrome://extensions</code> để xóa toàn bộ <code>chrome.storage.local</code>.</li>
+          </ul>
+
+          <h2 style="font-size:19px;margin-top:24px">6. Tuân thủ chính sách cửa hàng tiện ích</h2>
           <p>
-            CTU Planner là dự án độc lập phục vụ sinh viên, không phải sản phẩm chính thức của Trường Đại học Cần Thơ.
+            Việc sử dụng dữ liệu đọc từ trình duyệt của Sổ Điểm Sync tuân thủ nghiêm ngặt <strong>Chính sách Sử dụng Hạn chế (Limited Use) của Chrome Web Store</strong> và <strong>Chính sách Quyền riêng tư của Microsoft Edge Add-ons</strong>: dữ liệu chỉ được dùng duy nhất cho mục đích cung cấp tính năng tính GPA, tiến trình tín chỉ và xếp thời khóa biểu cho chính người dùng trên thiết bị của họ.
+          </p>
+
+          <h2 style="font-size:19px;margin-top:24px">7. Liên hệ</h2>
+          <p>
+            Nếu bạn có câu hỏi hoặc yêu cầu liên quan đến quyền riêng tư, vui lòng liên hệ qua email: <code>CONTACT_EMAIL</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="english" style="border-top:1px solid var(--hairline)">
+        <div class="wrap" style="max-width:780px">
+          <h1 style="font-size:32px;font-weight:500;margin:0">Privacy Policy</h1>
+          <p class="sec-lead">
+            Applies to the <strong>Sổ Điểm Sync</strong> (So Diem Sync) browser extension and its companion web app. Last updated: 2026-12-14.
+          </p>
+
+          <h2 style="font-size:19px;margin-top:28px">1. Independent Project Notice</h2>
+          <p>
+            Sổ Điểm Sync and the companion web app are independent student tools for GPA tracking, credit progress, and timetable planning. <strong>Not an official product of Can Tho University.</strong>
+          </p>
+
+          <h2 style="font-size:19px;margin-top:24px">2. Data Read from the CTU Portal</h2>
+          <p>
+            The extension only runs when you explicitly click <strong>Sync data</strong> (after granting consent) using your existing authenticated browser session on <code>https://dkmh.ctu.edu.vn/*</code>. In strictly <strong>read-only</strong> mode, it reads:
+          </p>
+          <ul style="color:var(--text-secondary);padding-left:20px;line-height:1.7">
+            <li>Basic academic profile: student ID, full name, class code, major/program, cohort, faculty, and academic advisor name.</li>
+            <li>Full-program study plan (KHHT).</li>
+            <li>Personal academic transcript (Form D5050A0) and current unfinalized term grades.</li>
+            <li>Current term registered course sections (if available).</li>
+          </ul>
+          <p>
+            <strong>Data never collected:</strong> passwords, authentication cookies or tokens, date of birth, residential or permanent address, phone numbers, personal email, or family information.
+          </p>
+
+          <h2 style="font-size:19px;margin-top:24px">3. Strictly Read-Only Behavior</h2>
+          <p>
+            The extension only performs read requests (<code>GET</code> pages and the read-only transcript print <code>POST</code> using the portal's own session form fields). It never registers or drops courses, submits forms, or modifies any record on the university system.
+          </p>
+
+          <h2 style="font-size:19px;margin-top:24px">4. Local-First Storage &amp; Zero External Transmission</h2>
+          <ul style="color:var(--text-secondary);padding-left:20px;line-height:1.7">
+            <li><strong>Extension (Sổ Điểm Sync):</strong> stores only the last sync timestamp and the latest JSON snapshot locally in <code>chrome.storage.local</code> to allow manual backup export.</li>
+            <li><strong>Companion web app:</strong> stores transcripts, study plans, GPA simulations, timetable scenarios, and reminders locally in your browser's <code>IndexedDB</code>.</li>
+            <li><strong>No external servers, no tracking:</strong> there is no backend database for student data, no third-party analytics or telemetry, no advertising, and no sale or transfer of user data to third parties.</li>
+          </ul>
+
+          <h2 style="font-size:19px;margin-top:24px">5. How to Delete All Data</h2>
+          <ul style="color:var(--text-secondary);padding-left:20px;line-height:1.7">
+            <li>In the companion web app: open <strong>Data &amp; privacy</strong> and click <strong>Delete all data</strong> to wipe <code>IndexedDB</code>, consent status, and all saved scenarios.</li>
+            <li>In Sổ Điểm Sync: uninstall the extension or clear extension storage in <code>edge://extensions</code> / <code>chrome://extensions</code> to remove <code>chrome.storage.local</code>.</li>
+          </ul>
+
+          <h2 style="font-size:19px;margin-top:24px">6. Store Policy Compliance</h2>
+          <p>
+            The use of information received from browser APIs adheres to the <strong>Chrome Web Store User Data Policy</strong>, including the <strong>Limited Use</strong> requirements, and the <strong>Microsoft Edge Add-ons Privacy Policy</strong>. Data is used solely to provide user-facing GPA calculation, credit progress, and timetable planning features locally on the user's device.
+          </p>
+
+          <h2 style="font-size:19px;margin-top:24px">7. Contact</h2>
+          <p>
+            For privacy questions or requests, please contact: <code>CONTACT_EMAIL</code>.
           </p>
         </div>
       </section>
@@ -50,8 +147,8 @@
 
     <footer class="site-footer">
       <div class="wrap footer-inner">
-        <span>CTU Planner (tên tạm) — Không phải sản phẩm chính thức của Trường Đại học Cần Thơ</span>
-        <a href="index.html">Trang chủ</a>
+        <span>Sổ Điểm Sync &amp; CTU Planner — Không phải sản phẩm chính thức của Trường Đại học Cần Thơ.</span>
+        <a href="/">Trang chủ</a>
       </div>
     </footer>
   </body>

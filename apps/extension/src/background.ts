@@ -18,16 +18,14 @@ import {
   type TermResult,
 } from '@ctu-planner/schema';
 
+declare const __EXT_ALLOWED_ORIGINS__: string[];
+declare const __EXT_WEB_APP_URL__: string;
+
 const EXT_VERSION = '0.1.0';
-const WEB_APP_DEFAULT_URL = 'http://localhost:5173/';
+const WEB_APP_DEFAULT_URL = __EXT_WEB_APP_URL__;
 const CTU_BASE = 'https://dkmh.ctu.edu.vn/htql/sinhvien';
 
-const ALLOWED_ORIGINS = new Set([
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  'http://localhost:4173',
-  'http://127.0.0.1:4173',
-]);
+const ALLOWED_ORIGINS = new Set<string>(__EXT_ALLOWED_ORIGINS__);
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-pages/
 .output/
 .wxt/
 coverage/
@@ -10,7 +11,9 @@ Thumbs.db
 .env.local
 .taste-skill/
 shots/
-# Never commit raw personal HTML samples
+# Never commit raw personal HTML samples or signing keys
 Downloads/
 raw-samples/
 *.raw.html
+*.pem
+*.key

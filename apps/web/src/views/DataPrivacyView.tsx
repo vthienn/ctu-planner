@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Database, Download, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { parseSyncBundle } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
+import { getCandidateExtensionIds } from '../extensionBridge';
 import { ErrorBanner } from '../components/StateBlocks';
 import { StaggerContainer, StaggerItem } from '../components/animate-ui/primitives';
 
@@ -81,19 +82,15 @@ export function DataPrivacyView({ onTriggerSync }: DataPrivacyViewProps) {
         className="rounded-[12px] border p-5 space-y-4"
         style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
       >
-        <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Kết nối tiện ích trình duyệt</h2>
-        <p className="text-[13px] text-[var(--text-secondary)]">
-          Nhập Extension ID từ trang <code className="font-mono-num">chrome://extensions</code> khi cài bản phát triển (Load unpacked) để tiện ích tự động lấy bảng điểm và kế hoạch học tập.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            placeholder="Nhập Extension ID (32 ký tự)"
-            value={extensionId}
-            onChange={(e) => setExtensionId(e.target.value.trim())}
-            className="font-mono-num h-9 min-w-[280px] flex-1 rounded-[8px] border px-3 text-[13px]"
-            style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline-strong)' }}
-          />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Kết nối tiện ích Sổ Điểm Sync</h2>
+            <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
+              {getCandidateExtensionIds(extensionId).length > 0
+                ? 'Ứng dụng tự động dò tìm tiện ích Sổ Điểm Sync đã cài trên Edge hoặc Chrome.'
+                : 'Cài tiện ích Sổ Điểm Sync hoặc mở mục Nâng cao bên dưới để nhập Extension ID thủ công khi phát triển.'}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onTriggerSync}
@@ -104,6 +101,29 @@ export function DataPrivacyView({ onTriggerSync }: DataPrivacyViewProps) {
             Đồng bộ dữ liệu
           </button>
         </div>
+
+        <details
+          className="rounded-[10px] border px-3.5 py-2.5 text-[13px]"
+          style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline)' }}
+        >
+          <summary className="cursor-pointer select-none font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            Nâng cao — Ghi đè Extension ID thủ công (dành cho bản phát triển)
+          </summary>
+          <div className="mt-3 space-y-2">
+            <p className="text-[12px] text-[var(--text-muted)]">
+              Nhập Extension ID từ trang <code className="font-mono-num">edge://extensions</code> hoặc{' '}
+              <code className="font-mono-num">chrome://extensions</code> khi cài Load unpacked. Để trống nếu dùng bản cài từ cửa hàng tiện ích.
+            </p>
+            <input
+              type="text"
+              placeholder="Nhập Extension ID (32 ký tự)"
+              value={extensionId}
+              onChange={(e) => setExtensionId(e.target.value.trim())}
+              className="font-mono-num h-9 w-full rounded-[8px] border px-3 text-[13px]"
+              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline-strong)' }}
+            />
+          </div>
+        </details>
       </StaggerItem>
 
       {/* Stored data summary */}

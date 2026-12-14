@@ -7,7 +7,8 @@ import { defineConfig } from 'vite';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packagesDir = path.resolve(__dirname, '../../packages');
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? (process.env.VITE_BASE ?? '/app/') : '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -22,4 +23,4 @@ export default defineConfig({
   server: {
     port: 5173,
   },
-});
+}));
