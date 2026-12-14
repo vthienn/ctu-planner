@@ -1,0 +1,23 @@
+{
+  "name": "@ctu-planner/adapters",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ctu-planner/schema": "workspace:*",
+    "@ctu-planner/regulations": "workspace:*",
+    "@ctu-planner/domain": "workspace:*",
+    "linkedom": "^0.18.12"
+  }
+}

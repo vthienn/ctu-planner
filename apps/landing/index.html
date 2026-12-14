@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="vi" data-type="software">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <title>CTU Planner — GPA, tín chỉ và thời khóa biểu cho sinh viên Đại học Cần Thơ</title>
+    <meta
+      name="description"
+      content="Đồng bộ bảng điểm D5050A0 và kế hoạch học tập trong một lần bấm. Dữ liệu lưu cục bộ trên máy bạn, không lưu mật khẩu."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+
+    <header class="site-header">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="index.html">CTU Planner</a>
+        <nav class="nav-links" aria-label="Điều hướng chính">
+          <a href="#cach-hoat-dong">Cách hoạt động</a>
+          <a href="#thoi-khoa-bieu">Thời khóa biểu</a>
+          <a href="#quyen-rieng-tu">Quyền riêng tư</a>
+          <a href="privacy.html">Chính sách riêng tư</a>
+        </nav>
+        <a class="btn btn-primary btn-sm" href="#cai-dat">Cài tiện ích cho Chrome</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Screen 1: Hero -->
+      <section class="hero" data-enter>
+        <div class="wrap">
+          <div class="hero-head">
+            <h1>GPA, tín chỉ và thời khóa biểu cho sinh viên Đại học Cần Thơ</h1>
+            <p class="hero-fact">
+              Đồng bộ bảng điểm trong một lần bấm, dữ liệu ở lại trên máy bạn. Không lưu mật khẩu, không gửi điểm lên máy chủ bên ngoài.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#cai-dat">Cài tiện ích cho Chrome</a>
+              <a class="btn btn-secondary" href="http://localhost:5173/">Mở ứng dụng web</a>
+            </div>
+          </div>
+
+          <div class="app-frame" aria-label="Xem trước bảng điểm và mô phỏng GPA">
+            <div class="app-frame-bar">
+              <span>Học kỳ 1, 2026–2027 (chưa chốt)</span>
+              <span class="mono">Dữ liệu mẫu ẩn danh · KTPM K51</span>
+            </div>
+            <div class="app-frame-body">
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Mã HP</th>
+                    <th>Tên học phần</th>
+                    <th class="num">TC</th>
+                    <th class="num">T.Hợp</th>
+                    <th class="num">Chữ</th>
+                    <th class="num">Hệ 4</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">CT053H</td>
+                    <td>Xác suất thống kê</td>
+                    <td class="mono num">3</td>
+                    <td class="mono num">7.6</td>
+                    <td class="mono num">B</td>
+                    <td class="mono num">3.0</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">CT173H</td>
+                    <td>Kiến trúc máy tính</td>
+                    <td class="mono num">3</td>
+                    <td class="mono num">5.5</td>
+                    <td class="mono num">C</td>
+                    <td class="mono num">2.0</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">CT177H</td>
+                    <td>Cấu trúc dữ liệu</td>
+                    <td class="mono num">3</td>
+                    <td class="mono num">8.5</td>
+                    <td class="mono num">B+</td>
+                    <td class="mono num">3.5</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">CT191</td>
+                    <td>Luật công nghệ thông tin</td>
+                    <td class="mono num">1</td>
+                    <td class="mono num"><span class="pill-warn">9.0 Dự kiến</span></td>
+                    <td class="mono num">A</td>
+                    <td class="mono num">4.0</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="sim-box">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:13px;font-weight:500">GPA tích lũy</span>
+                  <span class="pill-warn">Ước tính</span>
+                </div>
+                <div class="mono sim-gpa">3.44</div>
+                <p style="margin:10px 0 0;font-size:12px;color:var(--text-secondary)">
+                  <span class="mono" style="color:var(--positive);font-weight:500">+0.06</span> so với hiện tại (3.38). Đã loại học phần điều kiện (*) khỏi ĐTB tích lũy đúng quy chế CTU.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: How it works (3 sequential steps) -->
+      <section id="cach-hoat-dong">
+        <div class="wrap">
+          <h2>Ba bước để đồng bộ dữ liệu</h2>
+          <p class="sec-lead">
+            Tiện ích chỉ đọc đúng những trang bạn tự mở khi đã đăng nhập hệ thống quản lý đào tạo.
+          </p>
+          <ol class="steps-grid">
+            <li class="step-card">
+              <span class="mono step-num">1</span>
+              <h3>Cài tiện ích trình duyệt</h3>
+              <p>Hỗ trợ Chrome, Edge, Brave và Cốc Cốc (Manifest V3). Không cài được tiện ích vẫn có thể nhập file HTML hoặc JSON.</p>
+            </li>
+            <li class="step-card">
+              <span class="mono step-num">2</span>
+              <h3>Đăng nhập hệ thống CTU</h3>
+              <p>Bạn tự đăng nhập trên trang dkmh.ctu.edu.vn như bình thường. Tiện ích không bao giờ hỏi hay lưu mật khẩu.</p>
+            </li>
+            <li class="step-card">
+              <span class="mono step-num">3</span>
+              <h3>Đồng bộ và lập kế hoạch</h3>
+              <p>Bấm Đồng bộ dữ liệu để đọc bảng điểm D5050A0, KHHT toàn khóa và lịch học kỳ hiện tại vào bộ nhớ máy bạn.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Screen 3: Interactive timetable moment -->
+      <section id="thoi-khoa-bieu">
+        <div class="wrap">
+          <h2>Chọn nhóm học phần, thấy trùng lịch ngay</h2>
+          <p class="sec-lead">
+            Mỗi nhóm hiển thị kèm dải 13 ô tiết và kiểm tra trùng lịch có xét tuần học. Bấm đổi nhóm bên trái để thử.
+          </p>
+          <div class="tt-demo">
+            <div class="tt-picker">
+              <button class="group-btn active" type="button" data-group="M05">
+                <div style="display:flex;justify-content:space-between">
+                  <strong class="mono">CT101H — Nhóm M05</strong>
+                  <span class="mono" style="color:var(--text-muted)">304ATL</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">Thứ 5, tiết 1–3 · Không trùng</div>
+                <div class="strip" aria-hidden="true">
+                  <span class="on-blue"></span><span class="on-blue"></span><span class="on-blue"></span>
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </button>
+
+              <button class="group-btn" type="button" data-group="M06">
+                <div style="display:flex;justify-content:space-between">
+                  <strong class="mono">CT101H — Nhóm M06</strong>
+                  <span class="mono" style="color:var(--text-muted)">201/DI</span>
+                </div>
+                <div style="font-size:12px;color:var(--negative);margin-top:2px">Thứ 3, tiết 1–3 · Trùng CT104H (tuần 1–10)</div>
+                <div class="strip" aria-hidden="true">
+                  <span class="on-blue"></span><span class="on-blue"></span><span class="on-blue"></span>
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </button>
+
+              <div class="group-btn" style="cursor:default">
+                <div style="display:flex;justify-content:space-between">
+                  <strong class="mono">CT104H — Nhóm M02</strong>
+                  <span class="mono" style="color:var(--text-muted)">LAB3</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">Thứ 3, tiết 1–3 · Đã chọn</div>
+                <div class="strip" aria-hidden="true">
+                  <span class="on-teal"></span><span class="on-teal"></span><span class="on-teal"></span>
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tt-grid" id="demo-grid" aria-live="polite">
+              <div class="tt-head">Tiết</div>
+              <div class="tt-head">Thứ 2</div>
+              <div class="tt-head">Thứ 3</div>
+              <div class="tt-head">Thứ 4</div>
+              <div class="tt-head">Thứ 5</div>
+              <div class="tt-head">Thứ 6</div>
+
+              <div class="mono tt-head">1–3</div>
+              <div class="tt-cell"></div>
+              <div class="tt-cell tt-teal" id="cell-t3">
+                <div class="mono" style="font-weight:500">CT104H</div>
+                <div class="mono">LAB3</div>
+              </div>
+              <div class="tt-cell"></div>
+              <div class="tt-cell tt-blue" id="cell-t5">
+                <div class="mono" style="font-weight:500">CT101H</div>
+                <div class="mono">304ATL</div>
+              </div>
+              <div class="tt-cell"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Privacy -->
+      <section id="quyen-rieng-tu">
+        <div class="wrap">
+          <h2>Dữ liệu học tập ở lại trên máy bạn</h2>
+          <p class="sec-lead">
+            Thiết kế ưu tiên quyền riêng tư ngay từ kiến trúc: không máy chủ lưu điểm, không tài khoản, không theo dõi.
+          </p>
+          <div class="privacy-list">
+            <div class="privacy-item">
+              <h3>Lưu cục bộ (IndexedDB)</h3>
+              <p>Bảng điểm, kế hoạch học tập và các phương án thời khóa biểu chỉ lưu trong trình duyệt của bạn. Xóa toàn bộ chỉ bằng một nút.</p>
+            </div>
+            <div class="privacy-item">
+              <h3>Không lưu mật khẩu</h3>
+              <p>Tiện ích sử dụng phiên đăng nhập bạn tự mở trên trang của trường và bỏ qua toàn bộ thông tin nhạy cảm (ngày sinh, địa chỉ, SĐT, gia đình).</p>
+            </div>
+            <div class="privacy-item">
+              <h3>Chỉ đọc, không thao tác ghi</h3>
+              <p>Tiện ích không bao giờ tự đăng ký, rút học phần hay thay đổi bất kỳ thông tin nào trên hệ thống quản lý đào tạo.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 5: Close CTA -->
+      <section id="cai-dat">
+        <div class="wrap">
+          <h2>Bắt đầu lập kế hoạch cho học kỳ tới</h2>
+          <p class="sec-lead">
+            Cài tiện ích cho trình duyệt Chromium hoặc mở ngay ứng dụng web để thử với dữ liệu mẫu ẩn danh.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="http://localhost:5173/">Mở ứng dụng web</a>
+            <a class="btn btn-secondary" href="privacy.html">Đọc chính sách quyền riêng tư</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <span>CTU Planner (tên tạm) — Không phải sản phẩm chính thức của Trường Đại học Cần Thơ</span>
+        <a href="privacy.html">Chính sách quyền riêng tư</a>
+      </div>
+    </footer>
+
+    <script>
+      const buttons = document.querySelectorAll('.group-btn[data-group]');
+      const cellT3 = document.getElementById('cell-t3');
+      const cellT5 = document.getElementById('cell-t5');
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          buttons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (btn.dataset.group === 'M06') {
+            cellT3.className = 'tt-cell tt-conflict';
+            cellT3.innerHTML = '<div class="mono">Trùng CT101H / CT104H</div><div class="mono">Tuần 1–10</div>';
+            cellT5.className = 'tt-cell';
+            cellT5.innerHTML = '';
+          } else {
+            cellT3.className = 'tt-cell tt-teal';
+            cellT3.innerHTML = '<div class="mono" style="font-weight:500">CT104H</div><div class="mono">LAB3</div>';
+            cellT5.className = 'tt-cell tt-blue';
+            cellT5.innerHTML = '<div class="mono" style="font-weight:500">CT101H</div><div class="mono">304ATL</div>';
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "name": "@ctu-planner/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ctu-planner/adapters": "workspace:*",
+    "@ctu-planner/domain": "workspace:*",
+    "@ctu-planner/regulations": "workspace:*",
+    "@ctu-planner/schema": "workspace:*",
+    "@ctu-planner/ui-tokens": "workspace:*",
+    "@fontsource/be-vietnam-pro": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "dexie": "^4.0.11",
+    "html-to-image": "^1.11.13",
+    "i18next": "^25.0.0",
+    "lucide-react": "^0.511.0",
+    "motion": "^12.12.1",
+    "pdfjs-dist": "^5.2.133",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-i18next": "^15.5.1",
+    "recharts": "^2.15.3",
+    "zustand": "^5.0.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
+    "vite": "^6.3.5"
+  }
+}

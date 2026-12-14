@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CTU Planner Sync</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        width: 360px;
+        min-height: 400px;
+        background: var(--bg-page);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--hairline);
+        background: var(--bg-card);
+      }
+      .brand {
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .version {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      main {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        flex: 1;
+      }
+      .status-card {
+        background: var(--bg-card);
+        border: 1px solid var(--hairline);
+        border-radius: var(--radius-card);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .label {
+        color: var(--text-secondary);
+        font-size: 13px;
+      }
+      .value {
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .value.mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .value.ok {
+        color: var(--positive);
+      }
+      .value.warn {
+        color: var(--warning);
+      }
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      button {
+        height: 40px;
+        border-radius: var(--radius-control);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+      .btn-secondary {
+        background: var(--bg-raised);
+        color: var(--text-primary);
+        border-color: var(--hairline);
+      }
+      .btn-secondary:hover:not(:disabled) {
+        border-color: var(--hairline-strong);
+      }
+      .feedback {
+        font-size: 13px;
+        color: var(--text-secondary);
+        min-height: 20px;
+      }
+      .feedback.error {
+        color: var(--negative);
+      }
+      footer {
+        padding: 12px 20px;
+        border-top: 1px solid var(--hairline);
+        font-size: 12px;
+        color: var(--text-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">CTU Planner</span>
+      <span class="version" id="version">v0.1.0</span>
+    </header>
+    <main>
+      <section class="status-card" aria-label="Trạng thái đồng bộ">
+        <div class="row">
+          <span class="label">Trạng thái CTU</span>
+          <span class="value" id="ctu-status">Đang kiểm tra</span>
+        </div>
+        <div class="row">
+          <span class="label">Lần đồng bộ cuối</span>
+          <span class="value mono" id="last-sync">Chưa đồng bộ</span>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button class="btn-primary" id="btn-open-web" type="button">Mở CTU Planner</button>
+        <button class="btn-secondary" id="btn-sync" type="button">Đồng bộ ngay</button>
+        <button class="btn-secondary" id="btn-export" type="button" hidden>Tải file JSON dự phòng</button>
+      </div>
+
+      <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+    </main>
+    <footer>
+      <span>Chỉ đọc dữ liệu của bạn, không lưu mật khẩu.</span>
+      <span>Không phải sản phẩm chính thức của Trường Đại học Cần Thơ.</span>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
