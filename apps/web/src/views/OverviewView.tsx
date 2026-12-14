@@ -19,7 +19,6 @@ import { formatTermLabel } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
 import { EstimateBadge, InfoBanner } from '../components/StateBlocks';
 import { SlidingNumber, StaggerContainer, StaggerItem } from '../components/animate-ui/primitives';
-import { SpotlightCard } from '../components/animate-ui/effects';
 
 export function OverviewView() {
   const { bundle, whatIf, manualTotalCredits, reminders, setActiveTab } = usePlannerStore();
@@ -83,78 +82,70 @@ export function OverviewView() {
         </InfoBanner>
       ) : null}
 
-      {/* 4 compact stat cards — stagger + SlidingNumber odometer + Cursor Border Spotlight */}
+      {/* 4 compact stat cards — stagger + SlidingNumber odometer */}
       <StaggerContainer className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StaggerItem>
-          <SpotlightCard
-            className="h-full rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] text-[var(--text-secondary)]">GPA tích lũy</span>
-              {gpa.hasSimulation ? <EstimateBadge label="Mô phỏng" /> : null}
-            </div>
-            <div className="mt-2 text-[32px] font-medium leading-none" style={{ color: 'var(--accent)' }}>
-              <SlidingNumber value={gpa.cumulativeGpa4} decimals={2} animateOnMount />
-            </div>
-            <div className="mt-2 text-[12px] text-[var(--text-muted)]">
-              {gpa.cumulativeGpaCredits} tín chỉ tính điểm
-            </div>
-          </SpotlightCard>
+        <StaggerItem
+          className="rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] text-[var(--text-secondary)]">GPA tích lũy</span>
+            {gpa.hasSimulation ? <EstimateBadge label="Mô phỏng" /> : null}
+          </div>
+          <div className="mt-2 text-[32px] font-medium leading-none" style={{ color: 'var(--accent)' }}>
+            <SlidingNumber value={gpa.cumulativeGpa4} decimals={2} animateOnMount />
+          </div>
+          <div className="mt-2 text-[12px] text-[var(--text-muted)]">
+            {gpa.cumulativeGpaCredits} tín chỉ tính điểm
+          </div>
         </StaggerItem>
 
-        <StaggerItem>
-          <SpotlightCard
-            className="h-full rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
-          >
-            <span className="text-[13px] text-[var(--text-secondary)]">Tín chỉ tích lũy</span>
-            <div className="font-mono-num mt-2 text-[32px] font-medium leading-none text-[var(--text-primary)]">
-              <SlidingNumber value={progress.earnedCredits} animateOnMount />
-              <span className="text-[18px] text-[var(--text-muted)]">/{progress.requiredCredits}</span>
-            </div>
-            <div className="mt-2 text-[12px] text-[var(--text-muted)]">
-              {progress.percent}% {progress.mode === 'curriculum' ? 'chương trình' : 'mục tiêu tạm'}
-            </div>
-          </SpotlightCard>
+        <StaggerItem
+          className="rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
+        >
+          <span className="text-[13px] text-[var(--text-secondary)]">Tín chỉ tích lũy</span>
+          <div className="font-mono-num mt-2 text-[32px] font-medium leading-none text-[var(--text-primary)]">
+            <SlidingNumber value={progress.earnedCredits} animateOnMount />
+            <span className="text-[18px] text-[var(--text-muted)]">/{progress.requiredCredits}</span>
+          </div>
+          <div className="mt-2 text-[12px] text-[var(--text-muted)]">
+            {progress.percent}% {progress.mode === 'curriculum' ? 'chương trình' : 'mục tiêu tạm'}
+          </div>
         </StaggerItem>
 
-        <StaggerItem>
-          <SpotlightCard
-            className="h-full rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
-          >
-            <span className="text-[13px] text-[var(--text-secondary)]">ĐTB học kỳ gần nhất</span>
-            <div className="mt-2 text-[32px] font-medium leading-none text-[var(--text-primary)]">
-              <SlidingNumber value={(latestFinalized ?? latestTerm)?.termGpa4 ?? 0} decimals={2} animateOnMount />
-            </div>
-            <div className="mt-2 text-[12px] text-[var(--text-muted)]">
-              {latestFinalized
-                ? formatTermLabel({ academicYear: latestFinalized.academicYear, term: latestFinalized.term })
-                : 'Chưa có học kỳ chốt'}
-            </div>
-          </SpotlightCard>
+        <StaggerItem
+          className="rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
+        >
+          <span className="text-[13px] text-[var(--text-secondary)]">ĐTB học kỳ gần nhất</span>
+          <div className="mt-2 text-[32px] font-medium leading-none text-[var(--text-primary)]">
+            <SlidingNumber value={(latestFinalized ?? latestTerm)?.termGpa4 ?? 0} decimals={2} animateOnMount />
+          </div>
+          <div className="mt-2 text-[12px] text-[var(--text-muted)]">
+            {latestFinalized
+              ? formatTermLabel({ academicYear: latestFinalized.academicYear, term: latestFinalized.term })
+              : 'Chưa có học kỳ chốt'}
+          </div>
         </StaggerItem>
 
-        <StaggerItem>
-          <SpotlightCard
-            className="h-full rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
-          >
-            <span className="text-[13px] text-[var(--text-secondary)]">Xếp loại hiện tại</span>
-            <div className="mt-2 text-[28px] font-medium leading-none text-[var(--text-primary)]">
-              {gpa.classification.name}
-            </div>
-            <div className="font-mono-num mt-2 text-[12px] text-[var(--text-muted)]">
-              Ngưỡng ≥ {gpa.classification.minGpa4.toFixed(2)}
-            </div>
-          </SpotlightCard>
+        <StaggerItem
+          className="rounded-[12px] border p-5 transition-colors hover:border-[var(--hairline-strong)]"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)', boxShadow: 'var(--shadow-sm)' }}
+        >
+          <span className="text-[13px] text-[var(--text-secondary)]">Xếp loại hiện tại</span>
+          <div className="mt-2 text-[28px] font-medium leading-none text-[var(--text-primary)]">
+            {gpa.classification.name}
+          </div>
+          <div className="font-mono-num mt-2 text-[12px] text-[var(--text-muted)]">
+            Ngưỡng ≥ {gpa.classification.minGpa4.toFixed(2)}
+          </div>
         </StaggerItem>
       </StaggerContainer>
 
       {/* Main asymmetric row: >= 2/3 GPA trend chart (moment) + 1/3 attention list */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <SpotlightCard
+        <section
           className="rounded-[12px] border p-5 lg:col-span-2"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
@@ -213,9 +204,9 @@ export function OverviewView() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </SpotlightCard>
+        </section>
 
-        <SpotlightCard
+        <section
           className="rounded-[12px] border p-5"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
@@ -263,12 +254,12 @@ export function OverviewView() {
               <li className="py-3 text-[var(--text-muted)]">Không có mục cảnh báo nào</li>
             ) : null}
           </ul>
-        </SpotlightCard>
+        </section>
       </div>
 
       {/* Bottom row: Graduation forecast (US-10) + Training scores (US-13) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <SpotlightCard
+        <section
           className="rounded-[12px] border p-5"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
@@ -308,9 +299,9 @@ export function OverviewView() {
               <li key={a}>— {a}</li>
             ))}
           </ul>
-        </SpotlightCard>
+        </section>
 
-        <SpotlightCard
+        <section
           className="rounded-[12px] border p-5"
           style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
         >
@@ -346,7 +337,7 @@ export function OverviewView() {
               </tbody>
             </table>
           )}
-        </SpotlightCard>
+        </section>
       </div>
     </div>
   );
