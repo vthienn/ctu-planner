@@ -6,7 +6,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @ctu-planner/web dev",
     "dev:ext": "pnpm --filter @ctu-planner/extension dev",
-    "build": "pnpm -r --filter ./packages/* build && pnpm --filter @ctu-planner/web build && pnpm --filter @ctu-planner/extension build",
+    "build": "pnpm -r --filter \"./packages/*\" build && pnpm --filter @ctu-planner/web build && pnpm --filter @ctu-planner/extension build",
     "build:pages": "node scripts/build-pages.mjs",
     "package:extension": "node scripts/package-extension.mjs",
     "render:icons": "node scripts/render-icons.mjs",

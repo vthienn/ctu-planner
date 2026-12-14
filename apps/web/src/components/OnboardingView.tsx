@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Upload, RefreshCw, Database } from 'lucide-react';
-import { pingExtension } from '../extensionBridge';
+import { resolveActiveExtension } from '../extensionBridge';
 import { usePlannerStore } from '../store';
 
 interface OnboardingViewProps {
@@ -9,19 +9,18 @@ interface OnboardingViewProps {
 }
 
 export function OnboardingView({ onTriggerSync, onImportJsonClick }: OnboardingViewProps) {
-  const { extensionId, loadDemoData } = usePlannerStore();
+  const { extensionId, setExtensionId, loadDemoData } = usePlannerStore();
   const [extDetected, setExtDetected] = useState(false);
 
   useEffect(() => {
-    if (!extensionId) return;
-    pingExtension(extensionId).then((res) => setExtDetected(Boolean(res.ok)));
+    resolveActiveExtension(extensionId).then((res) => setExtDetected(Boolean(res?.ping.ok)));
   }, [extensionId]);
 
   const steps = [
     {
       num: 1,
-      title: 'Cài tiện ích trình duyệt',
-      desc: 'Cài CTU Planner Sync trên Chrome, Edge, Brave hoặc Cốc Cốc (chỉ đọc, không lưu mật khẩu).',
+      title: 'Cài tiện ích Sổ Điểm Sync',
+      desc: 'Cài Sổ Điểm Sync trên Microsoft Edge, Chrome, Brave hoặc Cốc Cốc (chỉ đọc, không lưu mật khẩu).',
       done: extDetected,
     },
     {
@@ -33,7 +32,7 @@ export function OnboardingView({ onTriggerSync, onImportJsonClick }: OnboardingV
     {
       num: 3,
       title: 'Đồng bộ dữ liệu',
-      desc: 'Bấm Đồng bộ dữ liệu để đọc bảng điểm D5050A0, kế hoạch học tập và lịch đăng ký.',
+      desc: 'Bấm Đồng bộ dữ liệu bên dưới (tự nhận diện tiện ích cài từ cửa hàng, hoặc dán Extension ID nếu đang cài thủ công Load unpacked).',
       done: false,
     },
     {
@@ -114,6 +113,36 @@ export function OnboardingView({ onTriggerSync, onImportJsonClick }: OnboardingV
           Không cài được tiện ích? Nhập file JSON
         </button>
       </div>
+
+      {!extDetected ? (
+        <details
+          className="rounded-[12px] border px-4 py-3 text-[13px]"
+          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+        >
+          <summary className="cursor-pointer select-none font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            Đang cài Sổ Điểm Sync thủ công (Load unpacked)? Dán Extension ID tại đây
+          </summary>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              placeholder="Dán Extension ID (32 ký tự) từ edge://extensions hoặc chrome://extensions"
+              value={extensionId}
+              onChange={(e) => setExtensionId(e.target.value.trim())}
+              className="font-mono-num h-9 min-w-[280px] flex-1 rounded-[8px] border px-3 text-[13px]"
+              style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline-strong)' }}
+            />
+            <button
+              type="button"
+              onClick={onTriggerSync}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3.5 text-[13px] font-medium text-[var(--text-primary)]"
+              style={{ backgroundColor: 'var(--bg-raised)', borderColor: 'var(--hairline-strong)' }}
+            >
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Kết nối &amp; đồng bộ
+            </button>
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

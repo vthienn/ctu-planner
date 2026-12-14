@@ -18,7 +18,7 @@ function run(cmd, env = {}) {
 }
 
 // 1. Build workspace packages & web app with base=/app/
-run('pnpm -r --filter ./packages/* build');
+run('pnpm -r --filter "./packages/*" build');
 run('pnpm --filter @ctu-planner/web build', { VITE_BASE: '/app/' });
 
 // 2. Assemble unified static directory for Cloudflare Pages
