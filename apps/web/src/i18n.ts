@@ -9,11 +9,11 @@ const resources = {
       nav: {
         overview: 'Tổng quan',
         grades: 'Điểm & GPA',
-        progress: 'Tiến trình',
+        progress: 'Tiến trình học tập',
         roadmap: 'Kế hoạch học tập',
         timetable: 'Thời khóa biểu',
         reminders: 'Nhắc lịch',
-        data: 'Dữ liệu & quyền riêng tư',
+        data: 'Dữ liệu & Quyền riêng tư',
         more: 'Thêm',
       },
       actions: {
@@ -67,7 +67,7 @@ const resources = {
       nav: {
         overview: 'Overview',
         grades: 'Grades & GPA',
-        progress: 'Progress',
+        progress: 'Study progress',
         roadmap: 'Study plan',
         timetable: 'Timetable',
         reminders: 'Reminders',
