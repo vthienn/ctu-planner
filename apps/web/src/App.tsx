@@ -5,8 +5,10 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  Coffee,
   Compass,
   LayoutDashboard,
+  MessageSquare,
   Moon,
   MoreHorizontal,
   PanelLeftClose,
@@ -24,6 +26,7 @@ import { useInnerRipple } from './components/animate-ui/effects';
 import { usePlannerStore, type NavTab } from './store';
 import { syncFromExtension } from './extensionBridge';
 import { ConsentModal } from './components/ConsentModal';
+import { SupportModal } from './components/SupportModal';
 import { OnboardingView } from './components/OnboardingView';
 import { ErrorBanner, StaticLoadingPlaceholder } from './components/StateBlocks';
 import { OverviewView } from './views/OverviewView';
@@ -124,6 +127,10 @@ export function App() {
   } = usePlannerStore();
 
   const [moreOpen, setMoreOpen] = useState(false);
+  const [supportModal, setSupportModal] = useState<{ open: boolean; tab: 'feedback' | 'donate' }>({
+    open: false,
+    tab: 'feedback',
+  });
   const quickImportRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -345,10 +352,45 @@ export function App() {
           </div>
 
           {!sidebarCollapsed ? (
-            <p className="px-1 text-[11px] leading-snug text-[var(--text-muted)]">
-              {t('unofficial')}
-            </p>
-          ) : null}
+            <div className="space-y-2 px-1">
+              <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+                {t('unofficial')}
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSupportModal({ open: true, tab: 'feedback' })}
+                  className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[7px] border text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
+                  style={{ borderColor: 'var(--hairline-strong)' }}
+                >
+                  <MessageSquare className="h-3 w-3" strokeWidth={1.5} />
+                  Góp ý
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSupportModal({ open: true, tab: 'donate' })}
+                  className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[7px] border text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--accent)]"
+                  style={{ borderColor: 'var(--hairline-strong)' }}
+                >
+                  <Coffee className="h-3 w-3" strokeWidth={1.5} />
+                  Ủng hộ
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                title="Góp ý / Ủng hộ dự án"
+                aria-label="Góp ý hoặc ủng hộ dự án"
+                onClick={() => setSupportModal({ open: true, tab: 'feedback' })}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border text-[var(--text-secondary)] hover:bg-[var(--bg-card)] hover:text-[var(--accent)]"
+                style={{ borderColor: 'var(--hairline-strong)', backgroundColor: 'var(--bg-card)' }}
+              >
+                <Coffee className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            </div>
+          )}
         </div>
       </motion.aside>
 
@@ -532,6 +574,12 @@ export function App() {
         open={consentModalOpen}
         onConfirm={handleConsentConfirm}
         onCancel={() => setConsentModalOpen(false)}
+      />
+
+      <SupportModal
+        open={supportModal.open}
+        initialTab={supportModal.tab}
+        onClose={() => setSupportModal((s) => ({ ...s, open: false }))}
       />
     </div>
     </MotionConfig>
