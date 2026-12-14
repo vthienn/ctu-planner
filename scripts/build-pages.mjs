@@ -34,10 +34,7 @@ fs.cpSync(webDistDir, path.join(outDir, 'app'), { recursive: true });
 // Write Cloudflare Pages _redirects
 const redirects = [
   '# Serve clean /privacy URL',
-  '/privacy /privacy.html 200',
-  '/privacy/ /privacy.html 200',
   '# SPA fallback for /app',
-  '/app /app/index.html 200',
   '/app/* /app/index.html 200',
   '',
 ].join('\n');
