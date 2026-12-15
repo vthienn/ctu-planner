@@ -80,7 +80,9 @@ try {
     const popupBody = (bodyMatch?.[1] || '')
       .replace('Đang kiểm tra', 'Đã đăng nhập')
       .replace('class="value" id="ctu-status"', 'class="value ok" id="ctu-status"')
-      .replace('Chưa đồng bộ', '14/12/2026 17:30')
+      .replace('Chưa đồng bộ', '15/12/2026 22:30')
+      .replace('Đang kiểm tra', 'Đã bật')
+      .replace('class="value" id="tt-perm-status"', 'class="value ok" id="tt-perm-status"')
       .replace('id="btn-export" type="button" hidden', 'id="btn-export" type="button"');
 
     await page.setContent(`<!doctype html>
@@ -352,18 +354,21 @@ try {
     await page.screenshot({ path: path.join(shotsDir, '02-overview.png') });
     console.log('Captured store/screenshots/02-overview.png');
 
-    // 03-grades-target.png
+    // 03-grades-target.png (Modern SaaS Grades + GPA Simulation Donut)
     await page.locator('button[aria-label="Điểm & GPA"]').click();
-    await page.waitForTimeout(500);
-    await page.getByRole('button', { name: 'Điểm mục tiêu' }).click();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1800);
     await verifyClean('03-grades-target');
     await page.screenshot({ path: path.join(shotsDir, '03-grades-target.png') });
     console.log('Captured store/screenshots/03-grades-target.png');
 
-    // 04-roadmap.png
+    // 04-roadmap.png (Modern SaaS Kanban Drag & Drop Plan Editor)
     await page.locator('button[aria-label="Kế hoạch học tập"]').click();
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(500);
+    const editPlanBtn = page.getByRole('button', { name: /Điều chỉnh kế hoạch học tập/i });
+    if (await editPlanBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await editPlanBtn.click();
+      await page.waitForTimeout(700);
+    }
     await verifyClean('04-roadmap');
     await page.screenshot({ path: path.join(shotsDir, '04-roadmap.png') });
     console.log('Captured store/screenshots/04-roadmap.png');
