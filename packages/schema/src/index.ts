@@ -105,6 +105,7 @@ export const SectionSchema = TermRefSchema.extend({
   meetings: z.array(MeetingTimeSchema),
   capacity: z.number().int().min(0).optional(),
   enrolled: z.number().int().min(0).optional(),
+  remainingSeats: z.number().int().min(0).optional(),
   status: z.enum(['registered', 'pending', 'demand', 'open']).optional(),
 });
 export type Section = z.infer<typeof SectionSchema>;
@@ -112,6 +113,8 @@ export type Section = z.infer<typeof SectionSchema>;
 export const RegistrationSchema = TermRefSchema.extend({
   registeredCredits: z.number().int().min(0),
   limitCredits: z.number().int().min(0).optional(),
+  mode: z.enum(['registration-open', 'locked']).optional(),
+  registrationWindow: z.string().optional(),
   sections: z.array(SectionSchema),
 });
 export type Registration = z.infer<typeof RegistrationSchema>;
@@ -136,12 +139,27 @@ export type Curriculum = z.infer<typeof CurriculumSchema>;
 export const ExamSchema = TermRefSchema.extend({
   courseCode: z.string().min(1),
   courseName: z.string().optional(),
+  groupCode: z.string().optional(),
   date: z.string().min(1),
   startPeriod: z.number().int().min(1).max(13).optional(),
+  periodCount: z.number().int().min(1).max(13).optional(),
+  durationMinutes: z.number().int().min(0).optional(),
   time: z.string().optional(),
   room: z.string().optional(),
 });
 export type Exam = z.infer<typeof ExamSchema>;
+
+export const TuitionSummarySchema = z.object({
+  academicYear: z.number().int().min(1990).max(2100).optional(),
+  term: TermNumberSchema.optional(),
+  totalCredits: z.number().min(0).optional(),
+  totalAmountText: z.string().optional(),
+  payableAmountText: z.string().optional(),
+  paidAmountText: z.string().optional(),
+  debtAmountText: z.string().optional(),
+  officialPublishNote: z.string().optional(),
+});
+export type TuitionSummary = z.infer<typeof TuitionSummarySchema>;
 
 export const SyncWarningSchema = z.object({
   step: z.string(),
@@ -164,6 +182,7 @@ export const SyncBundleSchema = z
     openSections: z.array(SectionSchema).optional(),
     curriculum: CurriculumSchema.optional(),
     exams: z.array(ExamSchema).optional(),
+    tuition: TuitionSummarySchema.optional(),
     warnings: z.array(SyncWarningSchema).optional(),
   })
   .refine(

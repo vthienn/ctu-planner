@@ -234,19 +234,84 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     }
   },
 
-  setBundle: async (bundle, persistOverride) => {
+  setBundle: async (incomingBundle, persistOverride) => {
     const persist = persistOverride ?? get().consent.persist;
+    const prevBundle = get().bundle;
+
+    // Smart Merge: when syncing fresh data from CTU for the same student, preserve PDF curriculum & expanded plan
+    const isSameStudent =
+      Boolean(prevBundle?.student?.studentId) &&
+      prevBundle?.student?.studentId === incomingBundle.student?.studentId &&
+      incomingBundle.student?.studentId !== 'B2500001';
+
+    let bundle: SyncBundle = incomingBundle;
+    if (incomingBundle.source === 'ctu-sync' && isSameStudent && prevBundle) {
+      const mergedCurriculum = incomingBundle.curriculum ?? prevBundle.curriculum;
+      let mergedPlan = incomingBundle.plan ?? prevBundle.plan;
+
+      // If user previously imported/customized a fuller plan (e.g. advisor PDF), keep their schedule & append any new CTU courses
+      if (
+        prevBundle.plan &&
+        prevBundle.plan.length > (incomingBundle.plan?.length ?? 0) &&
+        (prevBundle.curriculum || prevBundle.plan.length >= 30)
+      ) {
+        const existingCodes = new Set(prevBundle.plan.map((p) => p.courseCode));
+        const newlyAdded = (incomingBundle.plan ?? []).filter((p) => !existingCodes.has(p.courseCode));
+        mergedPlan = [...prevBundle.plan, ...newlyAdded];
+      }
+
+      bundle = {
+        ...incomingBundle,
+        ...(mergedCurriculum ? { curriculum: mergedCurriculum } : {}),
+        ...(mergedPlan ? { plan: mergedPlan } : {}),
+        registration: incomingBundle.registration ?? prevBundle.registration,
+        openSections: incomingBundle.openSections ?? prevBundle.openSections,
+        exams: incomingBundle.exams ?? prevBundle.exams,
+        tuition: incomingBundle.tuition ?? prevBundle.tuition,
+      };
+    }
+
+    // Sync default registered timetable scenario while preserving user's other saved scenarios
     let scenarios = get().scenarios;
-    if (scenarios.length === 0) {
-      const def = buildDefaultScenario(bundle);
-      if (def) {
-        scenarios = [def];
-        if (persist) await db.scenarios.put(def);
+    const def = buildDefaultScenario(bundle);
+    if (def) {
+      const others = scenarios.filter((s) => s.id !== 'default-registered');
+      scenarios = [def, ...others];
+      if (persist) await db.scenarios.put(def);
+    }
+
+    // Auto-upsert exam reminders from synced exams while preserving manual reminders
+    let reminders = get().reminders;
+    if (bundle.exams && bundle.exams.length > 0) {
+      const manualReminders = reminders.filter((r) => !r.id.startsWith('ctu-exam-'));
+      const examReminders: ReminderItem[] = bundle.exams.map((ex) => {
+        const noteParts: string[] = [];
+        if (ex.time) noteParts.push(`Giờ thi: ${ex.time}`);
+        if (ex.room) noteParts.push(`Phòng: ${ex.room}`);
+        if (ex.durationMinutes) noteParts.push(`${ex.durationMinutes} phút`);
+        if (ex.groupCode) noteParts.push(`Nhóm ${ex.groupCode}`);
+        return {
+          id: `ctu-exam-${ex.courseCode}-${ex.date}`,
+          title: `Thi ${ex.courseCode}${ex.courseName ? ` — ${ex.courseName}` : ''}`,
+          date: ex.date,
+          kind: 'exam',
+          note: noteParts.join(' · ') || 'Lịch thi đồng bộ từ CTU',
+        };
+      });
+      reminders = [...manualReminders, ...examReminders].sort((a, b) => a.date.localeCompare(b.date));
+      if (persist) {
+        const oldExamIds = get()
+          .reminders.filter((r) => r.id.startsWith('ctu-exam-'))
+          .map((r) => r.id);
+        if (oldExamIds.length > 0) await db.reminders.bulkDelete(oldExamIds);
+        await db.reminders.bulkPut(examReminders);
       }
     }
+
     set({
       bundle,
       scenarios,
+      reminders,
       activeScenarioId: get().activeScenarioId ?? scenarios[0]?.id ?? null,
     });
     if (persist) {

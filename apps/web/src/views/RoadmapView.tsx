@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, CheckCircle2, HelpCircle, SlidersHorizontal, Upload, X } from 'lucide-react';
 import { buildRoadmap, type RoadmapCourseSuggestion } from '@ctu-planner/domain';
-import { formatTermLabel } from '@ctu-planner/schema';
+import { formatTermLabel, type Curriculum, type PlanEntry } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
 import { parseStudyPlanPdf } from '../pdfPlanParser';
 import { ErrorBanner, InfoBanner } from '../components/StateBlocks';
@@ -17,6 +17,20 @@ import { emitParticlesAroundElement } from '../components/animate-ui/particles';
 import { BorderBeam, SpotlightCard, useActionFeedback } from '../components/animate-ui/effects';
 import { PlanEditorView } from './PlanEditorView';
 
+interface PendingPdfDiff {
+  parsedPlan: PlanEntry[];
+  parsedCurriculum: Curriculum;
+  totalCreditsRequired: number;
+  termDiffs: Array<{
+    courseCode: string;
+    courseName: string;
+    currentTermLabel: string;
+    pdfTermLabel: string;
+  }>;
+  onlyInPdfCount: number;
+  onlyInPersonalCount: number;
+}
+
 export function RoadmapView() {
   const { bundle, importStudyPlan } = usePlannerStore();
   const [importError, setImportError] = useState<string | null>(null);
@@ -25,6 +39,7 @@ export function RoadmapView() {
   const [draggingPdf, setDraggingPdf] = useState(false);
   const [editingPlan, setEditingPlan] = useState(false);
   const [inspectedCourse, setInspectedCourse] = useState<RoadmapCourseSuggestion | null>(null);
+  const [pendingPdfDiff, setPendingPdfDiff] = useState<PendingPdfDiff | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const dropzoneRef = useRef<HTMLDivElement>(null);
   const pdfFeedback = useActionFeedback();
@@ -39,6 +54,40 @@ export function RoadmapView() {
     [bundle?.terms, bundle?.plan, bundle?.curriculum]
   );
 
+  const buildSmartMergedPlan = (existingPlan: PlanEntry[], pdfPlan: PlanEntry[]): PlanEntry[] => {
+    const existingByCode = new Map<string, PlanEntry>();
+    for (const p of existingPlan) {
+      existingByCode.set(p.courseCode, p);
+    }
+    const merged: PlanEntry[] = [...existingPlan];
+    for (const pdfEntry of pdfPlan) {
+      if (!existingByCode.has(pdfEntry.courseCode)) {
+        merged.push(pdfEntry);
+      }
+    }
+    return merged;
+  };
+
+  const applyPdfResolution = async (mode: 'merge' | 'replace' | 'merge-and-edit') => {
+    if (!pendingPdfDiff) return;
+    const { parsedPlan, parsedCurriculum, totalCreditsRequired } = pendingPdfDiff;
+    const existingPlan = bundle?.plan ?? [];
+    const nextPlan =
+      mode === 'replace' ? parsedPlan : buildSmartMergedPlan(existingPlan, parsedPlan);
+    await importStudyPlan(nextPlan, parsedCurriculum);
+    setPendingPdfDiff(null);
+    setImportSuccess(
+      mode === 'replace'
+        ? `Đã áp dụng toàn bộ lộ trình từ PDF cố vấn (${parsedPlan.length} học phần, ${totalCreditsRequired} TC, kèm môn tiên quyết).`
+        : `Đã gộp thông minh: giữ nguyên lịch cá nhân, bổ sung môn còn thiếu và tiên quyết từ PDF (${nextPlan.length} học phần, ${totalCreditsRequired} TC).`
+    );
+    pdfFeedback.triggerDone();
+    emitParticlesAroundElement(dropzoneRef.current, 'success');
+    if (mode === 'merge-and-edit') {
+      setEditingPlan(true);
+    }
+  };
+
   const handlePdfFile = async (file: File) => {
     setImportError(null);
     setImportSuccess(null);
@@ -46,6 +95,50 @@ export function RoadmapView() {
     try {
       const cohortYear = bundle?.student?.cohort?.match(/\b(20\d{2})\b/)?.[1];
       const parsed = await parseStudyPlanPdf(file, cohortYear ? Number(cohortYear) : 2025);
+      const existingPlan = bundle?.plan ?? [];
+
+      if (existingPlan.length > 0) {
+        const existingMap = new Map<string, PlanEntry>();
+        for (const p of existingPlan) existingMap.set(p.courseCode, p);
+        const pdfMap = new Map<string, PlanEntry>();
+        for (const p of parsed.plan) pdfMap.set(p.courseCode, p);
+
+        const termDiffs: PendingPdfDiff['termDiffs'] = [];
+        let onlyInPdfCount = 0;
+        let onlyInPersonalCount = 0;
+
+        for (const pdfItem of parsed.plan) {
+          const cur = existingMap.get(pdfItem.courseCode);
+          if (!cur) {
+            onlyInPdfCount++;
+          } else if (cur.academicYear !== pdfItem.academicYear || cur.term !== pdfItem.term) {
+            termDiffs.push({
+              courseCode: pdfItem.courseCode,
+              courseName: pdfItem.courseName,
+              currentTermLabel: `HK${cur.term}, ${cur.academicYear}–${cur.academicYear + 1}`,
+              pdfTermLabel: `HK${pdfItem.term}, ${pdfItem.academicYear}–${pdfItem.academicYear + 1}`,
+            });
+          }
+        }
+        for (const curItem of existingPlan) {
+          if (!pdfMap.has(curItem.courseCode)) {
+            onlyInPersonalCount++;
+          }
+        }
+
+        if (termDiffs.length > 0 || onlyInPersonalCount > 0) {
+          setPendingPdfDiff({
+            parsedPlan: parsed.plan,
+            parsedCurriculum: parsed.curriculum,
+            totalCreditsRequired: parsed.totalCreditsRequired,
+            termDiffs,
+            onlyInPdfCount,
+            onlyInPersonalCount,
+          });
+          return;
+        }
+      }
+
       await importStudyPlan(parsed.plan, parsed.curriculum);
       setImportSuccess(
         `Đã nhập kế hoạch học tập PDF: ${parsed.plan.length} học phần (${parsed.totalCreditsRequired} TC, kèm môn tiên quyết).`
@@ -419,6 +512,133 @@ export function RoadmapView() {
               )}
             </div>
           </>
+        ) : null}
+      </AnimatedModal>
+
+      {/* PDF vs Personal KHHT Diff Confirmation Modal */}
+      <AnimatedModal
+        open={Boolean(pendingPdfDiff)}
+        onClose={() => setPendingPdfDiff(null)}
+        ariaLabel="Xác nhận điều chỉnh kế hoạch học tập từ PDF"
+        maxWidth={560}
+      >
+        {pendingPdfDiff ? (
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[16px] font-bold text-[var(--text-primary)]">
+                  Phát hiện khác biệt với KHHT hiện tại
+                </h3>
+                <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
+                  Kế hoạch học tập cá nhân của bạn có một số điểm khác với file PDF của giảng viên cố vấn. Hãy chọn cách áp dụng phù hợp:
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingPdfDiff(null)}
+                aria-label="Đóng"
+                className="rounded-[8px] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)]"
+              >
+                <X className="h-4 w-4" strokeWidth={1.6} />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-[12px]">
+              {pendingPdfDiff.termDiffs.length > 0 ? (
+                <span
+                  className="tabular-nums rounded-full border px-2.5 py-0.5 font-semibold"
+                  style={{
+                    backgroundColor: 'var(--warning-soft)',
+                    borderColor: 'var(--warning-border)',
+                    color: 'var(--warning)',
+                  }}
+                >
+                  {pendingPdfDiff.termDiffs.length} môn khác học kỳ dự kiến
+                </span>
+              ) : null}
+              {pendingPdfDiff.onlyInPdfCount > 0 ? (
+                <span
+                  className="tabular-nums rounded-full border px-2.5 py-0.5 font-semibold"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'rgba(29, 78, 216, 0.25)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  +{pendingPdfDiff.onlyInPdfCount} môn mới từ PDF cố vấn
+                </span>
+              ) : null}
+              {pendingPdfDiff.onlyInPersonalCount > 0 ? (
+                <span
+                  className="tabular-nums rounded-full border px-2.5 py-0.5 font-semibold"
+                  style={{
+                    backgroundColor: 'var(--bg-raised)',
+                    borderColor: 'var(--hairline-strong)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {pendingPdfDiff.onlyInPersonalCount} môn riêng trong KHHT cá nhân
+                </span>
+              ) : null}
+            </div>
+
+            {pendingPdfDiff.termDiffs.length > 0 ? (
+              <div
+                className="max-h-[190px] overflow-y-auto rounded-[12px] border p-3 text-[12px]"
+                style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline)' }}
+              >
+                <div className="mb-1.5 font-semibold text-[var(--text-muted)]">
+                  Một số học phần khác học kỳ dự kiến:
+                </div>
+                <ul className="space-y-1.5">
+                  {pendingPdfDiff.termDiffs.slice(0, 8).map((d) => (
+                    <li key={d.courseCode} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[var(--text-primary)]">
+                        <strong className="tabular-nums">{d.courseCode}</strong> · {d.courseName}
+                      </span>
+                      <span className="tabular-nums shrink-0 text-[11px] text-[var(--text-muted)]">
+                        {d.currentTermLabel} → <strong className="text-[var(--accent)]">{d.pdfTermLabel}</strong>
+                      </span>
+                    </li>
+                  ))}
+                  {pendingPdfDiff.termDiffs.length > 8 ? (
+                    <li className="text-[11px] text-[var(--text-muted)]">
+                      …và {pendingPdfDiff.termDiffs.length - 8} học phần khác
+                    </li>
+                  ) : null}
+                </ul>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => applyPdfResolution('merge')}
+                className="flex h-10 w-full items-center justify-center rounded-[10px] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
+                style={{ background: 'linear-gradient(90deg, #1D4ED8, #2563EB)' }}
+              >
+                Gộp thông minh (Giữ lịch cá nhân + bổ sung môn & tiên quyết từ PDF)
+              </button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => applyPdfResolution('merge-and-edit')}
+                  className="flex h-9 items-center justify-center rounded-[10px] border px-3 text-[12.5px] font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]"
+                  style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--bg-card)' }}
+                >
+                  Gộp & mở trang Điều chỉnh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPdfResolution('replace')}
+                  className="flex h-9 items-center justify-center rounded-[10px] border px-3 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                  style={{ borderColor: 'var(--hairline-strong)', backgroundColor: 'var(--bg-card)' }}
+                >
+                  Áp dụng toàn bộ theo PDF cố vấn
+                </button>
+              </div>
+            </div>
+          </div>
         ) : null}
       </AnimatedModal>
         </motion.div>

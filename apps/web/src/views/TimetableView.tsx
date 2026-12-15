@@ -10,12 +10,14 @@ import {
   ImageDown,
   Laptop,
   Lightbulb,
+  Lock,
   MapPin,
   Plus,
   Search,
   Settings,
   Sigma,
   Sparkles,
+  Unlock,
   Users,
   X,
 } from 'lucide-react';
@@ -175,6 +177,7 @@ export function TimetableView() {
   const [freeDay, setFreeDay] = useState<Weekday | ''>('');
 
   const [expandedCourseCode, setExpandedCourseCode] = useState<string | null>(null);
+  const [draftOverride, setDraftOverride] = useState(false);
   const [groupQuery, setGroupQuery] = useState('');
   const [hoveredPreview, setHoveredPreview] = useState<{ courseCode: string; groupCode: string } | null>(null);
   const [hoveredCourseCard, setHoveredCourseCard] = useState<string | null>(null);
@@ -191,6 +194,13 @@ export function TimetableView() {
     (theme === 'system' &&
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const regMode = bundle?.registration?.mode;
+  const isOfficialLocked = regMode === 'locked' && !draftOverride;
+  const isRegistrationOpenMode = regMode === 'registration-open';
+  const missingTtPermission = Boolean(
+    bundle?.warnings?.some((w) => w.step === 'timetable-permission')
+  );
 
   const allSections = useMemo(() => {
     const map = new Map<string, Section>();
@@ -436,74 +446,135 @@ export function TimetableView() {
               })}
             </AnimatePresence>
 
-            <motion.button
-              layout
-              transition={{ layout: SPRING_SNAPPY }}
-              whileTap={{ scale: 0.96 }}
-              type="button"
-              onClick={duplicateCurrent}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-page)] hover:text-[var(--text-primary)]"
-              style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--bg-card)' }}
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-              Thêm phương án
-            </motion.button>
-
-            <motion.div
-              layout
-              transition={{ layout: SPRING_SNAPPY }}
-              role="tab"
-              aria-selected={activeTopTab === 'compare'}
-              className="relative inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] transition-colors"
-              style={{
-                borderColor: activeTopTab === 'compare' ? 'transparent' : 'var(--hairline)',
-                color: activeTopTab === 'compare' ? '#FFFFFF' : 'var(--text-secondary)',
-                fontWeight: activeTopTab === 'compare' ? 600 : 500,
-                backgroundColor: activeTopTab === 'compare' ? 'transparent' : 'var(--bg-card)',
-              }}
-            >
-              {activeTopTab === 'compare' ? (
-                <MotionHighlightPill
-                  layoutId="tt-browser-tab-active"
-                  className="rounded-[10px]"
+            {isOfficialLocked ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[12.5px] font-semibold"
                   style={{
-                    background: 'linear-gradient(90deg, #2563EB, #3B82F6)',
-                    boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
+                    backgroundColor: 'var(--positive-soft)',
+                    borderColor: 'rgba(21, 128, 61, 0.25)',
+                    color: 'var(--positive)',
                   }}
-                />
-              ) : null}
-              <button
-                type="button"
-                onClick={() => {
-                  setCompareTabOpen(true);
-                  setActiveTopTab('compare');
-                }}
-                className="relative z-10 inline-flex items-center gap-1.5"
-              >
-                <Columns2 className="h-3.5 w-3.5" strokeWidth={1.7} />
-                <span>So sánh ({scenarios.length})</span>
-              </button>
-              <AnimatePresence initial={false}>
-                {compareTabOpen ? (
-                  <motion.button
-                    key="close-compare"
+                >
+                  <Lock className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  Chính thức (đã chốt)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDraftOverride(true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-page)] hover:text-[var(--text-primary)]"
+                  style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--bg-card)' }}
+                >
+                  <Unlock className="h-3.5 w-3.5" strokeWidth={1.7} />
+                  Mở chế độ xếp nháp
+                </button>
+              </div>
+            ) : (
+              <>
+                {regMode === 'locked' && draftOverride ? (
+                  <button
                     type="button"
-                    initial={{ opacity: 0, width: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, width: 'auto', scale: 1 }}
-                    exit={{ opacity: 0, width: 0, scale: 0.8 }}
-                    transition={{ duration: 0.16, ease: EASE_OUT }}
-                    aria-label="Đóng tab so sánh"
                     onClick={() => {
-                      setCompareTabOpen(false);
+                      setDraftOverride(false);
+                      setExpandedCourseCode(null);
                       setActiveTopTab('scenario');
                     }}
-                    className="relative z-10 overflow-hidden rounded p-0.5 opacity-80 hover:opacity-100"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[12.5px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--positive-soft)',
+                      borderColor: 'rgba(21, 128, 61, 0.25)',
+                      color: 'var(--positive)',
+                    }}
                   >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.8} />
-                  </motion.button>
+                    <Lock className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    Quay lại TKB cố định
+                  </button>
                 ) : null}
-              </AnimatePresence>
-            </motion.div>
+
+                {isRegistrationOpenMode ? (
+                  <span
+                    title={bundle?.registration?.registrationWindow}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[12px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'rgba(29, 78, 216, 0.22)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    Đang mở ĐKHP
+                  </span>
+                ) : null}
+
+                <motion.button
+                  layout
+                  transition={{ layout: SPRING_SNAPPY }}
+                  whileTap={{ scale: 0.96 }}
+                  type="button"
+                  onClick={duplicateCurrent}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-page)] hover:text-[var(--text-primary)]"
+                  style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--bg-card)' }}
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  Thêm phương án
+                </motion.button>
+
+                <motion.div
+                  layout
+                  transition={{ layout: SPRING_SNAPPY }}
+                  role="tab"
+                  aria-selected={activeTopTab === 'compare'}
+                  className="relative inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] transition-colors"
+                  style={{
+                    borderColor: activeTopTab === 'compare' ? 'transparent' : 'var(--hairline)',
+                    color: activeTopTab === 'compare' ? '#FFFFFF' : 'var(--text-secondary)',
+                    fontWeight: activeTopTab === 'compare' ? 600 : 500,
+                    backgroundColor: activeTopTab === 'compare' ? 'transparent' : 'var(--bg-card)',
+                  }}
+                >
+                  {activeTopTab === 'compare' ? (
+                    <MotionHighlightPill
+                      layoutId="tt-browser-tab-active"
+                      className="rounded-[10px]"
+                      style={{
+                        background: 'linear-gradient(90deg, #2563EB, #3B82F6)',
+                        boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
+                      }}
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareTabOpen(true);
+                      setActiveTopTab('compare');
+                    }}
+                    className="relative z-10 inline-flex items-center gap-1.5"
+                  >
+                    <Columns2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                    <span>So sánh ({scenarios.length})</span>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {compareTabOpen ? (
+                      <motion.button
+                        key="close-compare"
+                        type="button"
+                        initial={{ opacity: 0, width: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, width: 'auto', scale: 1 }}
+                        exit={{ opacity: 0, width: 0, scale: 0.8 }}
+                        transition={{ duration: 0.16, ease: EASE_OUT }}
+                        aria-label="Đóng tab so sánh"
+                        onClick={() => {
+                          setCompareTabOpen(false);
+                          setActiveTopTab('scenario');
+                        }}
+                        className="relative z-10 overflow-hidden rounded p-0.5 opacity-80 hover:opacity-100"
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+                      </motion.button>
+                    ) : null}
+                  </AnimatePresence>
+                </motion.div>
+              </>
+            )}
           </div>
         </LayoutGroup>
 
@@ -638,17 +709,36 @@ export function TimetableView() {
           >
             {/* LEFT COLUMN: Aurora AI Card + Pastel Course Cards / Group Drawer */}
             <aside className="space-y-4">
-              {/* Aurora Pastel AI Optimizer Card */}
-              <div
-                className="rounded-[16px] border p-4 space-y-3.5"
-                style={{
-                  background: isDark
-                    ? 'linear-gradient(135deg, rgba(49, 46, 129, 0.35), rgba(14, 116, 144, 0.22), rgba(15, 118, 110, 0.2))'
-                    : 'linear-gradient(135deg, rgba(238, 242, 255, 0.92), rgba(240, 249, 255, 0.85), rgba(240, 253, 250, 0.78))',
-                  borderColor: isDark ? 'rgba(99, 102, 241, 0.32)' : 'rgba(191, 219, 254, 0.85)',
-                  boxShadow: 'var(--shadow-sm)',
-                }}
-              >
+              {/* Optional Permission Hint Banner when no timetable data yet */}
+              {allSections.length === 0 && missingTtPermission ? (
+                <div
+                  className="rounded-[16px] border p-4 text-[12.5px] leading-relaxed"
+                  style={{
+                    backgroundColor: 'var(--warning-soft)',
+                    borderColor: 'var(--warning-border)',
+                    color: 'var(--warning)',
+                  }}
+                >
+                  <div className="font-bold">Chưa bật đồng bộ Thời khóa biểu (dkmhfe)</div>
+                  <p className="mt-1">
+                    Mở biểu tượng tiện ích <strong>Sổ Điểm Sync</strong> trên thanh trình duyệt và bấm{' '}
+                    <strong>Bật đồng bộ Thời khóa biểu</strong> để lấy lịch học và danh sách nhóm lớp mở từ CTU.
+                  </p>
+                </div>
+              ) : null}
+
+              {/* Aurora Pastel AI Optimizer Card (hidden in official locked mode) */}
+              {!isOfficialLocked ? (
+                <div
+                  className="rounded-[16px] border p-4 space-y-3.5"
+                  style={{
+                    background: isDark
+                      ? 'linear-gradient(135deg, rgba(49, 46, 129, 0.35), rgba(14, 116, 144, 0.22), rgba(15, 118, 110, 0.2))'
+                      : 'linear-gradient(135deg, rgba(238, 242, 255, 0.92), rgba(240, 249, 255, 0.85), rgba(240, 253, 250, 0.78))',
+                    borderColor: isDark ? 'rgba(99, 102, 241, 0.32)' : 'rgba(191, 219, 254, 0.85)',
+                    boxShadow: 'var(--shadow-sm)',
+                  }}
+                >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-indigo-500" strokeWidth={2} />
@@ -754,7 +844,8 @@ export function TimetableView() {
                 >
                   Độ tối ưu: {optimizationScore}% • {freeDaysCount} ngày trống • {metrics.conflictCount} trùng
                 </div>
-              </div>
+                </div>
+              ) : null}
 
               {/* Course Cards OR Expanded Group Drawer */}
               <AnimatePresence mode="wait" initial={false}>
@@ -885,15 +976,31 @@ export function TimetableView() {
                                       </span>
                                     ) : null}
                                   </span>
-                                  {conflictCount > 0 ? (
-                                    <span className="tabular-nums text-[11px] font-semibold" style={{ color: 'var(--negative)' }}>
-                                      Trùng ({conflictCount})
-                                    </span>
-                                  ) : (
-                                    <span className="text-[11px] font-semibold" style={{ color: 'var(--positive)' }}>
-                                      Không trùng
-                                    </span>
-                                  )}
+                                  <div className="flex items-center gap-1.5">
+                                    {g.remainingSeats !== undefined ? (
+                                      <span
+                                        className="tabular-nums rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                                        style={{
+                                          backgroundColor:
+                                            g.remainingSeats === 0 ? 'var(--negative-soft)' : 'var(--bg-raised)',
+                                          color:
+                                            g.remainingSeats === 0 ? 'var(--negative)' : 'var(--text-secondary)',
+                                        }}
+                                      >
+                                        Còn {g.remainingSeats}
+                                        {g.capacity ? `/${g.capacity}` : ''}
+                                      </span>
+                                    ) : null}
+                                    {conflictCount > 0 ? (
+                                      <span className="tabular-nums text-[11px] font-semibold" style={{ color: 'var(--negative)' }}>
+                                        Trùng ({conflictCount})
+                                      </span>
+                                    ) : (
+                                      <span className="text-[11px] font-semibold" style={{ color: 'var(--positive)' }}>
+                                        Không trùng
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                                 {g.instructor ? (
                                   <div className="mt-0.5 truncate text-[12px] text-[var(--text-muted)]">
@@ -941,8 +1048,12 @@ export function TimetableView() {
                           type="button"
                           onMouseEnter={() => setHoveredCourseCard(courseCode)}
                           onMouseLeave={() => setHoveredCourseCard((c) => (c === courseCode ? null : c))}
-                          onClick={() => setExpandedCourseCode(courseCode)}
-                          className="w-full rounded-[14px] border p-3.5 text-left transition-all hover:shadow-sm"
+                          onClick={() => {
+                            if (!isOfficialLocked) setExpandedCourseCode(courseCode);
+                          }}
+                          className={`w-full rounded-[14px] border p-3.5 text-left transition-all ${
+                            isOfficialLocked ? 'cursor-default' : 'hover:shadow-sm'
+                          }`}
                           style={{
                             backgroundColor: 'var(--bg-card)',
                             borderColor: isCardHovered ? pastel.accent : 'var(--hairline)',
@@ -960,7 +1071,9 @@ export function TimetableView() {
                                 • {first.credits} TC
                               </span>
                             </div>
-                            <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.7} />
+                            {!isOfficialLocked ? (
+                              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.7} />
+                            ) : null}
                           </div>
 
                           <div className="mt-0.5 truncate text-[13px] font-medium text-[var(--text-secondary)]">
@@ -969,9 +1082,11 @@ export function TimetableView() {
 
                           <div className="mt-2 flex items-center justify-between text-[12px]">
                             <span className="tabular-nums font-medium text-[var(--text-primary)]">
-                              {picked ? `Đang chọn: Nhóm ${picked.groupCode}` : 'Chưa chọn nhóm'}
+                              {picked ? `Nhóm ${picked.groupCode}` : 'Chưa chọn nhóm'}
                             </span>
-                            <span className="text-[var(--text-muted)]">{groups.length} nhóm mở</span>
+                            <span className="text-[var(--text-muted)]">
+                              {isOfficialLocked ? 'Chính thức' : `${groups.length} nhóm mở`}
+                            </span>
                           </div>
 
                           {picked ? (

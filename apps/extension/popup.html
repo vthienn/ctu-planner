@@ -144,7 +144,7 @@
   <body>
     <header>
       <span class="brand">Sổ Điểm Sync</span>
-      <span class="version" id="version">v0.1.0</span>
+      <span class="version" id="version">v0.2.0</span>
     </header>
     <main>
       <section class="status-card" aria-label="Trạng thái đồng bộ">
@@ -156,10 +156,15 @@
           <span class="label">Lần đồng bộ cuối</span>
           <span class="value mono" id="last-sync">Chưa đồng bộ</span>
         </div>
+        <div class="row">
+          <span class="label">Thời khóa biểu (ĐKHP)</span>
+          <span class="value" id="tt-perm-status">Đang kiểm tra</span>
+        </div>
       </section>
 
       <div class="actions">
         <button class="btn-primary" id="btn-open-web" type="button">Mở ứng dụng web đi kèm</button>
+        <button class="btn-secondary" id="btn-grant-tt" type="button" hidden>Bật đồng bộ Thời khóa biểu</button>
         <button class="btn-secondary" id="btn-sync" type="button">Đồng bộ ngay</button>
         <button class="btn-secondary" id="btn-export" type="button" hidden>Tải file JSON dự phòng</button>
       </div>
