@@ -27,13 +27,20 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { compareTermRef, type PlanEntry, type TermNumber } from '@ctu-planner/schema';
+import {
+  compareTermRef,
+  type PlanEntry,
+  type TermNumber,
+  type TermRef,
+  type TermResult,
+} from '@ctu-planner/schema';
 import { isConditionByName, isPhysicalEducation } from '@ctu-planner/regulations';
 import { EASE_OUT, MotionHighlightPill } from '../components/animate-ui/primitives';
 import { emitParticlesFromElement } from '../components/animate-ui/particles';
 
 interface PlanEditorViewProps {
   initialPlan: PlanEntry[];
+  terms?: TermResult[];
   onSave: (nextPlan: PlanEntry[]) => Promise<void>;
   onBack: () => void;
 }
@@ -46,6 +53,40 @@ type FilterCategory = 'all' | 'major' | 'general' | 'condition';
 
 const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031];
 const MAX_TERM_CREDITS = 20;
+
+function nextTermRef(ref: TermRef): TermRef {
+  if (ref.term === 1) return { academicYear: ref.academicYear, term: 2 };
+  if (ref.term === 2) return { academicYear: ref.academicYear, term: 3 };
+  return { academicYear: ref.academicYear + 1, term: 1 };
+}
+
+function getNextUpcomingTerm(terms: TermResult[]): TermRef {
+  if (terms.length > 0) {
+    const latest = [...terms].sort(compareTermRef)[terms.length - 1]!;
+    return nextTermRef({ academicYear: latest.academicYear, term: latest.term });
+  }
+  return { academicYear: new Date().getFullYear(), term: 2 };
+}
+
+function getCompletedOrActiveCodes(terms: TermResult[]): Set<string> {
+  const done = new Set<string>();
+  const inProgress = new Set<string>();
+  for (const t of [...terms].sort(compareTermRef)) {
+    for (const e of t.enrollments) {
+      if (e.credits === 0) continue;
+      if (!e.letter) {
+        inProgress.add(e.courseCode);
+      } else if (e.letter === 'F') {
+        done.delete(e.courseCode);
+        inProgress.delete(e.courseCode);
+      } else {
+        done.add(e.courseCode);
+        inProgress.delete(e.courseCode);
+      }
+    }
+  }
+  return new Set([...done, ...inProgress]);
+}
 
 function makeTermKey(academicYear: number, term: TermNumber): string {
   return `${academicYear}-T${term}`;
@@ -340,12 +381,41 @@ function KanbanSemesterColumn({
   );
 }
 
-export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewProps) {
+export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: PlanEditorViewProps) {
+  const nextUpcomingTerm = useMemo(() => getNextUpcomingTerm(terms), [terms]);
+  const completedOrActiveCodes = useMemo(() => getCompletedOrActiveCodes(terms), [terms]);
+
+  // Separate already passed/in-progress courses (hidden in editor, preserved on save) from editable future courses
+  const { lockedEntries, editableInitial } = useMemo(() => {
+    const locked: PlanEntry[] = [];
+    const editable: PlanEntry[] = [];
+    for (const entry of initialPlan) {
+      if (completedOrActiveCodes.has(entry.courseCode)) {
+        locked.push(entry);
+      } else {
+        editable.push(entry);
+      }
+    }
+    return { lockedEntries: locked, editableInitial: editable };
+  }, [initialPlan, completedOrActiveCodes]);
+
   const [draft, setDraft] = useState<DraftCourseItem[]>(() =>
-    [...initialPlan]
+    [...editableInitial]
+      .map((entry, idx) => {
+        // Sync any unpassed course left in a past semester forward to the upcoming semester
+        const isPastTerm = compareTermRef(entry, nextUpcomingTerm) < 0;
+        const syncedYear = isPastTerm ? nextUpcomingTerm.academicYear : entry.academicYear;
+        const syncedTerm = isPastTerm ? nextUpcomingTerm.term : entry.term;
+        return {
+          ...entry,
+          academicYear: syncedYear,
+          term: syncedTerm,
+          uid: `${entry.courseCode}-${idx}-${syncedYear}-${syncedTerm}`,
+        };
+      })
       .sort((a, b) => compareTermRef(a, b) || a.courseCode.localeCompare(b.courseCode))
-      .map((entry, idx) => ({ ...entry, uid: `${entry.courseCode}-${idx}-${entry.academicYear}-${entry.term}` }))
   );
+  const [history, setHistory] = useState<DraftCourseItem[][]>([]);
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<FilterCategory>('all');
@@ -353,17 +423,17 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
   const [lastEditedTermKey, setLastEditedTermKey] = useState<string | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
 
-  // Undo toast state (3s)
-  const [undoToast, setUndoToast] = useState<{ message: string; prevDraft: DraftCourseItem[] } | null>(null);
+  // Undo toast state (3.5s)
+  const [undoToast, setUndoToast] = useState<{ message: string; canUndo: boolean } | null>(null);
   const undoTimerRef = useRef<number | null>(null);
   const aiBtnRef = useRef<HTMLButtonElement>(null);
 
-  // Quick-add form state
+  // Quick-add form state (synced to nextUpcomingTerm)
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
   const [newCredits, setNewCredits] = useState(3);
-  const [newYear, setNewYear] = useState(2026);
-  const [newTerm, setNewTerm] = useState<TermNumber>(2);
+  const [newYear, setNewYear] = useState(nextUpcomingTerm.academicYear);
+  const [newTerm, setNewTerm] = useState<TermNumber>(nextUpcomingTerm.term);
 
   useEffect(() => {
     return () => {
@@ -371,25 +441,51 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
     };
   }, []);
 
-  const showUndoToast = (message: string, prevDraft: DraftCourseItem[]) => {
+  const showToast = (message: string, canUndo = true) => {
     if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
-    setUndoToast({ message, prevDraft });
+    setUndoToast({ message, canUndo });
     undoTimerRef.current = window.setTimeout(() => setUndoToast(null), 3500);
   };
 
+  const commitDraft = (nextDraft: DraftCourseItem[], toastMessage?: string) => {
+    setHistory((prev) => [...prev.slice(-29), draft]);
+    setDraft(nextDraft);
+    if (toastMessage) showToast(toastMessage, true);
+  };
+
   const handleUndo = () => {
-    if (!undoToast) return;
-    setDraft(undoToast.prevDraft);
+    setHistory((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1]!;
+      setDraft(last);
+      return prev.slice(0, -1);
+    });
     setUndoToast(null);
     if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
   };
+
+  // Support Ctrl+Z / Cmd+Z to undo edits
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (history.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [history.length]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor)
   );
 
-  const diffCount = useMemo(() => countPlanDiffs(initialPlan, draft), [initialPlan, draft]);
+  const diffCount = useMemo(() => countPlanDiffs(editableInitial, draft), [editableInitial, draft]);
 
   const categoryCounts = useMemo(() => {
     const counts = { all: draft.length, major: 0, general: 0, condition: 0 };
@@ -465,30 +561,27 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
     if (!item) return;
     if (item.academicYear === target.academicYear && item.term === target.term) return;
 
-    const snapshot = [...draft];
-    setDraft((prev) =>
-      prev.map((d) =>
-        d.uid === item.uid ? { ...d, academicYear: target.academicYear, term: target.term } : d
-      )
+    const nextDraft = draft.map((d) =>
+      d.uid === item.uid ? { ...d, academicYear: target.academicYear, term: target.term } : d
     );
     const targetKey = makeTermKey(target.academicYear, target.term);
     setLastEditedTermKey(targetKey);
-    showUndoToast(
-      `Đã chuyển ${item.courseCode} sang ${target.academicYear}–${target.academicYear + 1} • HK${target.term}`,
-      snapshot
+    commitDraft(
+      nextDraft,
+      `Đã chuyển ${item.courseCode} sang ${target.academicYear}–${target.academicYear + 1} • HK${target.term}`
     );
   };
 
   const updateRowByUid = (uid: string, patch: Partial<PlanEntry>) => {
-    setDraft((prev) => prev.map((item) => (item.uid === uid ? { ...item, ...patch } : item)));
+    const nextDraft = draft.map((item) => (item.uid === uid ? { ...item, ...patch } : item));
+    commitDraft(nextDraft);
   };
 
   const removeItemByUid = (uid: string) => {
     const target = draft.find((d) => d.uid === uid);
     if (!target) return;
-    const snapshot = [...draft];
-    setDraft((prev) => prev.filter((item) => item.uid !== uid));
-    showUndoToast(`Đã xóa ${target.courseCode} khỏi kế hoạch`, snapshot);
+    const nextDraft = draft.filter((item) => item.uid !== uid);
+    commitDraft(nextDraft, `Đã xóa ${target.courseCode} khỏi kế hoạch`);
   };
 
   const addCourse = (e: React.FormEvent) => {
@@ -505,72 +598,126 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
       term: newTerm,
       isCondition: isConditionByName(name),
     };
-    setDraft((prev) => [entry, ...prev]);
+    commitDraft([entry, ...draft], `Đã thêm ${code} vào ${newYear}–${newYear + 1} • HK${newTerm}`);
     setLastEditedTermKey(makeTermKey(newYear, newTerm));
     setNewCode('');
     setNewName('');
   };
 
-  /** AI Load Balancer: evenly redistributes courses across existing semesters while respecting <= 20 TC */
+  /**
+   * AI Load Balancer (idempotent & overflow-safe):
+   * - Distributes all remaining courses across upcoming terms starting from nextUpcomingTerm
+   * - Never drops columns or stacks into 1 semester on repeated clicks
+   * - Automatically creates additional future semesters if needed so every term stays <= 20 TC
+   */
   const handleAiBalanceLoad = () => {
-    if (columns.length <= 1 || draft.length === 0) return;
-    const snapshot = [...draft];
+    if (draft.length === 0) return;
 
-    // Keep thesis / capstone (>= 10 TC) in the final semester; balance the rest across earlier semesters
-    const sortedCols = [...columns].sort((a, b) => compareTermRef(a, b));
-    const lastCol = sortedCols[sortedCols.length - 1]!;
-    const balanceCols = sortedCols.length > 1 ? sortedCols.slice(0, -1) : sortedCols;
-
-    const capstones = draft.filter((d) => d.credits >= 10 || /luận văn|tiểu luận tốt nghiệp/i.test(d.courseName));
+    const capstones = draft.filter(
+      (d) => d.credits >= 10 || /luận văn|tiểu luận tốt nghiệp/i.test(d.courseName)
+    );
+    const capstoneIds = new Set(capstones.map((c) => c.uid));
     const regular = draft
-      .filter((d) => !capstones.some((c) => c.uid === d.uid))
-      .sort((a, b) => compareTermRef(a, b) || b.credits - a.credits);
+      .filter((d) => !capstoneIds.has(d.uid))
+      .sort((a, b) => b.credits - a.credits || a.courseCode.localeCompare(b.courseCode));
 
-    const loads = new Map<string, number>();
-    for (const c of sortedCols) loads.set(c.termKey, 0);
+    const totalRegularCredits = regular.reduce((s, r) => s + r.credits, 0);
+    // Keep at least the number of current future columns (excluding capstone-only slot), or enough for ~15 TC/term
+    const minNeededCols = Math.max(1, Math.ceil(totalRegularCredits / 15));
+    const currentFutureCols = columns.filter((c) => compareTermRef(c, nextUpcomingTerm) >= 0).length;
+    const desiredRegularCols = Math.max(
+      minNeededCols,
+      capstones.length > 0 ? Math.max(1, currentFutureCols - 1) : currentFutureCols
+    );
 
+    const slots: TermRef[] = [];
+    let cursor: TermRef = { ...nextUpcomingTerm };
+    for (let i = 0; i < desiredRegularCols; i++) {
+      slots.push(cursor);
+      cursor = nextTermRef(cursor);
+    }
+
+    const loads = slots.map(() => 0);
+    const idealTarget = Math.min(18, Math.max(12, Math.ceil(totalRegularCredits / Math.max(1, slots.length))));
     const balanced: DraftCourseItem[] = [];
 
-    // Place capstones in final semester
-    for (const cap of capstones) {
-      balanced.push({ ...cap, academicYear: lastCol.academicYear, term: lastCol.term });
-      loads.set(lastCol.termKey, (loads.get(lastCol.termKey) ?? 0) + cap.credits);
-    }
-
-    // Greedy bin packing: keep chronological locality while capping each semester at <= 20 TC and balancing evenly
-    const totalRegularCredits = regular.reduce((s, r) => s + r.credits, 0);
-    const idealTarget = Math.min(18, Math.max(12, Math.ceil(totalRegularCredits / Math.max(1, balanceCols.length))));
-
     for (const item of regular) {
-      const origKey = makeTermKey(item.academicYear, item.term);
-      const origLoad = loads.get(origKey) ?? 999;
+      // Pick the lightest slot that stays within idealTarget, else lightest slot within MAX_TERM_CREDITS
+      let bestIdx = -1;
+      let bestLoad = Infinity;
 
-      // Prefer original semester if it stays within idealTarget, else pick the lightest semester that fits <= 20 TC
-      let chosen = balanceCols.find((c) => c.termKey === origKey);
-      if (!chosen || origLoad + item.credits > idealTarget) {
-        const fitting = [...balanceCols]
-          .filter((c) => (loads.get(c.termKey) ?? 0) + item.credits <= MAX_TERM_CREDITS)
-          .sort((a, b) => (loads.get(a.termKey) ?? 0) - (loads.get(b.termKey) ?? 0));
-        chosen = fitting[0] ?? balanceCols[balanceCols.length - 1]!;
+      for (let i = 0; i < slots.length; i++) {
+        if (loads[i]! + item.credits <= idealTarget && loads[i]! < bestLoad) {
+          bestLoad = loads[i]!;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx === -1) {
+        for (let i = 0; i < slots.length; i++) {
+          if (loads[i]! + item.credits <= MAX_TERM_CREDITS && loads[i]! < bestLoad) {
+            bestLoad = loads[i]!;
+            bestIdx = i;
+          }
+        }
+      }
+      // If still no slot fits <= 20 TC, append a new future semester automatically
+      if (bestIdx === -1) {
+        const nextSlot = nextTermRef(slots[slots.length - 1]!);
+        slots.push(nextSlot);
+        loads.push(0);
+        bestIdx = slots.length - 1;
       }
 
+      const chosen = slots[bestIdx]!;
+      loads[bestIdx] = loads[bestIdx]! + item.credits;
       balanced.push({ ...item, academicYear: chosen.academicYear, term: chosen.term });
-      loads.set(chosen.termKey, (loads.get(chosen.termKey) ?? 0) + item.credits);
     }
 
-    setDraft(balanced);
+    // Place capstones (thesis) in the semester right after the last occupied regular semester
+    if (capstones.length > 0) {
+      let lastUsedIdx = slots.length - 1;
+      while (lastUsedIdx > 0 && loads[lastUsedIdx] === 0) lastUsedIdx--;
+      const capstoneTerm =
+        loads[lastUsedIdx] === 0 ? slots[lastUsedIdx]! : nextTermRef(slots[lastUsedIdx]!);
+      for (const cap of capstones) {
+        balanced.push({
+          ...cap,
+          academicYear: capstoneTerm.academicYear,
+          term: capstoneTerm.term,
+        });
+      }
+    }
+
+    const sortedBalanced = balanced.sort(
+      (a, b) => compareTermRef(a, b) || a.courseCode.localeCompare(b.courseCode)
+    );
+
+    // Check if anything actually changed (idempotency check)
+    const changed =
+      sortedBalanced.length !== draft.length ||
+      sortedBalanced.some((item) => {
+        const prev = draft.find((d) => d.uid === item.uid);
+        return !prev || prev.academicYear !== item.academicYear || prev.term !== item.term;
+      });
+
+    if (!changed) {
+      showToast('Kế hoạch học tập đã được cân bằng tối ưu (≤ 20 TC/kỳ)', false);
+      return;
+    }
+
     setLastEditedTermKey(null);
     emitParticlesFromElement(aiBtnRef.current, 'success');
-    showUndoToast('AI đã cân bằng tải tín chỉ giữa các học kỳ (≤ 20 TC/kỳ)', snapshot);
+    commitDraft(sortedBalanced, 'AI đã cân bằng tải tín chỉ giữa các học kỳ (≤ 20 TC/kỳ)');
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const sorted: PlanEntry[] = [...draft]
-        .sort((a, b) => compareTermRef(a, b) || a.courseCode.localeCompare(b.courseCode))
-        .map(({ uid: _uid, ...entry }) => entry);
-      await onSave(sorted);
+      const editableClean: PlanEntry[] = [...draft].map(({ uid: _uid, ...entry }) => entry);
+      const merged: PlanEntry[] = [...lockedEntries, ...editableClean].sort(
+        (a, b) => compareTermRef(a, b) || a.courseCode.localeCompare(b.courseCode)
+      );
+      await onSave(merged);
       onBack();
     } finally {
       setSaving(false);
@@ -647,6 +794,30 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
               );
             })}
           </div>
+
+          {/* Persistent Undo Button */}
+          <button
+            type="button"
+            disabled={history.length === 0}
+            onClick={handleUndo}
+            title="Hoàn tác thao tác gần nhất (Ctrl+Z)"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] disabled:cursor-not-allowed disabled:opacity-45"
+            style={{
+              backgroundColor: 'var(--bg-card)',
+              borderColor: 'var(--hairline-strong)',
+            }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} />
+            Hoàn tác
+            {history.length > 0 ? (
+              <span
+                className="tabular-nums rounded-full px-1.5 py-0.5 text-[10.5px] font-bold"
+                style={{ backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }}
+              >
+                {history.length}
+              </span>
+            ) : null}
+          </button>
 
           {/* Unsaved Diff Badge */}
           {diffCount > 0 ? (
@@ -833,9 +1004,14 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
           })}
         </div>
 
-        <div className="tabular-nums inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--text-muted)]">
+        <div className="tabular-nums inline-flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[var(--text-muted)]">
           <Info className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.7} />
           Tổng: <strong className="text-[var(--text-primary)]">{filteredItems.length} học phần</strong>
+          {lockedEntries.length > 0 ? (
+            <span className="text-[11.5px] text-[var(--text-muted)]">
+              • Đã ẩn {lockedEntries.length} môn đã/đang học
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -994,14 +1170,16 @@ export function PlanEditorView({ initialPlan, onSave, onBack }: PlanEditorViewPr
             }}
           >
             <span>{undoToast.message}</span>
-            <button
-              type="button"
-              onClick={handleUndo}
-              className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-3 py-1 text-[12px] font-semibold text-white hover:bg-blue-500"
-            >
-              <RotateCcw className="h-3 w-3" strokeWidth={2} />
-              Hoàn tác
-            </button>
+            {undoToast.canUndo ? (
+              <button
+                type="button"
+                onClick={handleUndo}
+                className="inline-flex items-center gap-1 rounded-full bg-blue-600 px-3 py-1 text-[12px] font-semibold text-white hover:bg-blue-500"
+              >
+                <RotateCcw className="h-3 w-3" strokeWidth={2} />
+                Hoàn tác
+              </button>
+            ) : null}
           </motion.div>
         ) : null}
       </AnimatePresence>

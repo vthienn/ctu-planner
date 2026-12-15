@@ -478,20 +478,26 @@ export function App() {
                 onClick={handleThemeToggle}
                 title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
                 aria-label="Đổi giao diện sáng tối"
-                className="relative inline-flex h-7 w-[52px] shrink-0 items-center rounded-full border p-0.5 transition-colors"
+                className="relative inline-flex h-7 w-[52px] shrink-0 items-center rounded-full border transition-colors"
                 style={{
                   backgroundColor: isDark ? '#1D4ED8' : '#E2E8F0',
                   borderColor: isDark ? '#2563EB' : '#CBD5E1',
                 }}
               >
-                <span className="flex w-full items-center justify-between px-1.5">
-                  <Moon className="h-3 w-3 text-white/90" strokeWidth={1.75} />
-                  <Sun className="h-3 w-3 text-amber-500" strokeWidth={1.75} />
+                <span className="pointer-events-none flex w-full items-center justify-between px-1.5">
+                  <Sun
+                    className={`h-3 w-3 transition-opacity ${isDark ? 'text-amber-300 opacity-90' : 'opacity-0'}`}
+                    strokeWidth={1.8}
+                  />
+                  <Moon
+                    className={`h-3 w-3 transition-opacity ${isDark ? 'opacity-0' : 'text-slate-500 opacity-85'}`}
+                    strokeWidth={1.8}
+                  />
                 </span>
                 <motion.span
                   layout
                   transition={SPRING_SNAPPY}
-                  className="absolute top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-sm"
+                  className="pointer-events-none absolute top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-sm"
                   style={{ left: isDark ? 27 : 3 }}
                 >
                   {isDark ? (

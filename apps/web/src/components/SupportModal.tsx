@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Coffee, Copy, ExternalLink, MessageSquare, X } from 'lucide-react';
-import { AnimatedModal, EASE_OUT, MotionHighlightPill, SPRING_SNAPPY } from './animate-ui/primitives';
+import { AnimatedModal, EASE_OUT, MotionHighlightPill } from './animate-ui/primitives';
 import { useActionFeedback } from './animate-ui/effects';
 
 /**
@@ -10,10 +10,6 @@ import { useActionFeedback } from './animate-ui/effects';
 export const SUPPORT_CONFIG = {
   feedbackEmail: 'ctuplanner.feedback@example.com',
   githubIssuesUrl: '',
-  bankName: 'Ngân hàng / Ví điện tử (cập nhật sau)',
-  accountNumber: '0000 0000 0000',
-  accountHolder: 'Tác giả CTU Planner',
-  transferNote: 'Ung ho CTU Planner',
 };
 
 interface SupportModalProps {
@@ -27,7 +23,6 @@ export function SupportModal({ open, initialTab = 'feedback', onClose }: Support
   const [category, setCategory] = useState<'bug' | 'feature' | 'other'>('feature');
   const [message, setMessage] = useState('');
   const copyFeedback = useActionFeedback(1800);
-  const copyBank = useActionFeedback(1800);
 
   useEffect(() => {
     if (open) setTab(initialTab);
@@ -43,15 +38,6 @@ export function SupportModal({ open, initialTab = 'feedback', onClose }: Support
       copyFeedback.triggerDone();
     } catch {
       // Clipboard blocked in non-HTTPS context
-    }
-  };
-
-  const handleCopyAccount = async () => {
-    try {
-      await navigator.clipboard.writeText(SUPPORT_CONFIG.accountNumber.replace(/\s+/g, ''));
-      copyBank.triggerDone();
-    } catch {
-      // Clipboard blocked
     }
   };
 
@@ -227,70 +213,6 @@ export function SupportModal({ open, initialTab = 'feedback', onClose }: Support
               <span className="mt-2 text-[12px] font-medium text-slate-600">
                 Quét bằng ứng dụng ngân hàng hoặc ví điện tử
               </span>
-            </div>
-
-            <div
-              className="rounded-[12px] border p-4 space-y-2.5 text-[13px]"
-              style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline-strong)' }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">Kênh nhận</span>
-                <span className="font-medium text-[var(--text-primary)]">{SUPPORT_CONFIG.bankName}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">Số tài khoản</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono-num font-medium text-[var(--text-primary)]">
-                    {SUPPORT_CONFIG.accountNumber}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyAccount}
-                    className="inline-flex h-7 items-center gap-1 rounded-[6px] border px-2 text-[11px] font-medium"
-                    style={{
-                      borderColor: copyBank.done ? 'var(--positive)' : 'var(--hairline-strong)',
-                      color: copyBank.done ? 'var(--positive)' : 'var(--text-secondary)',
-                      backgroundColor: 'var(--bg-card)',
-                    }}
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {copyBank.done ? (
-                        <motion.span
-                          key="bank-ok"
-                          initial={{ scale: 0.6, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.6, opacity: 0 }}
-                          transition={SPRING_SNAPPY}
-                          className="inline-flex items-center gap-1"
-                        >
-                          <Check className="h-3 w-3" strokeWidth={2} />
-                          Đã chép
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="bank-copy"
-                          initial={{ scale: 0.8, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.8, opacity: 0 }}
-                          transition={SPRING_SNAPPY}
-                          className="inline-flex items-center gap-1"
-                        >
-                          <Copy className="h-3 w-3" strokeWidth={1.5} />
-                          Chép
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">Chủ tài khoản</span>
-                <span className="font-medium text-[var(--text-primary)]">{SUPPORT_CONFIG.accountHolder}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">Nội dung</span>
-                <span className="font-mono-num text-[var(--text-secondary)]">{SUPPORT_CONFIG.transferNote}</span>
-              </div>
             </div>
 
             <p className="text-[11px] text-[var(--text-muted)]">

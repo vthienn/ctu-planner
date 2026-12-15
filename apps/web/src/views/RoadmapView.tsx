@@ -81,6 +81,7 @@ export function RoadmapView() {
         >
           <PlanEditorView
             initialPlan={bundle?.plan ?? []}
+            terms={bundle?.terms ?? []}
             onSave={async (nextPlan) => {
               await importStudyPlan(nextPlan, bundle?.curriculum);
             }}
