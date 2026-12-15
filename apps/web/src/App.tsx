@@ -176,12 +176,26 @@ export function App() {
 
   const quickImportRef = useRef<HTMLInputElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const notifWrapRef = useRef<HTMLDivElement>(null);
   const profileWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     hydrate();
   }, [hydrate]);
+
+  // Bind Cmd+K / Ctrl+K shortcut to focus Topbar search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchFocused(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Close topbar popovers on outside click
   useEffect(() => {
@@ -610,6 +624,7 @@ export function App() {
                 strokeWidth={1.7}
               />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
@@ -619,7 +634,7 @@ export function App() {
                 }}
                 placeholder="Tìm kiếm môn học, thời khóa biểu, điểm số..."
                 aria-label="Tìm kiếm môn học, thời khóa biểu, điểm số"
-                className="h-9 w-full rounded-full border pl-9 pr-8 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                className="h-9 w-full rounded-full border pl-9 pr-14 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
                 style={{
                   backgroundColor: 'var(--bg-page)',
                   borderColor: searchFocused ? 'var(--accent)' : 'var(--hairline)',
@@ -634,7 +649,14 @@ export function App() {
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </button>
-              ) : null}
+              ) : (
+                <kbd
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[6px] border px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]"
+                  style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+                >
+                  ⌘ K
+                </kbd>
+              )}
 
               <AnimatePresence>
                 {searchFocused && searchQuery.trim().length > 0 ? (
