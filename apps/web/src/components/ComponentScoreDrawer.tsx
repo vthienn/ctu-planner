@@ -48,7 +48,20 @@ export function ComponentScoreDrawer({
 
   const updateItem = (idx: number, patch: Partial<ScoreComponent>) => {
     if (!courseCode) return;
-    const next = items.map((it, i) => (i === idx ? { ...it, ...patch } : it));
+    let next: ScoreComponent[];
+    if (items.length === 2 && patch.weight !== undefined) {
+      const clamped = Math.max(0, Math.min(100, patch.weight));
+      const otherIdx = idx === 0 ? 1 : 0;
+      next = items.map((it, i) =>
+        i === idx
+          ? { ...it, ...patch, weight: clamped }
+          : i === otherIdx
+          ? { ...it, weight: 100 - clamped }
+          : it
+      );
+    } else {
+      next = items.map((it, i) => (i === idx ? { ...it, ...patch } : it));
+    }
     setItems(next);
     onSave(courseCode, next);
   };

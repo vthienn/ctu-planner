@@ -23,6 +23,14 @@ export const COMPONENT_PRESETS: ReadonlyArray<{
     ],
   },
   {
+    id: '50-50',
+    label: '50% Quá trình / 50% Cuối kỳ',
+    components: [
+      { id: 'mid', name: 'Quá trình / Giữa kỳ', weight: 50 },
+      { id: 'final', name: 'Cuối kỳ', weight: 50, isFinal: true },
+    ],
+  },
+  {
     id: '20-20-60',
     label: '20% Chuyên cần / 20% Giữa kỳ / 60% Cuối kỳ',
     components: [
