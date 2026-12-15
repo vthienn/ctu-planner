@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseDanhMucHocPhanJson,
   parseExamScheduleHtml,
+  parseHocPhanDaDangKyJson,
   parseInitCalendarJson,
   parsePeriodMask,
   parseQuyDinhDangKyJson,
@@ -132,6 +133,31 @@ describe('CTU dkmhback & exam schedule adapters', () => {
     expect(open[0]!.enrolled).toBe(29);
     expect(open[0]!.meetings).toHaveLength(2);
     expect(open[0]!.meetings[1]!.periods).toEqual([6, 7]);
+  });
+
+  it('parses hocphandadangky fallback before semester start date (04/01/2027)', () => {
+    const sample = {
+      code: 200,
+      data: {
+        tkb: [
+          {
+            dkmh_tu_dien_hoc_phan_ma: 'CT101H',
+            dkmh_nhom_hoc_phan_ma: 'M05',
+            dkmh_tu_dien_hoc_phan_ten_vn: 'Toán cho khoa học máy tính',
+            dkmh_tu_dien_hoc_phan_so_tin_chi: 4,
+            dkmh_tu_dien_phong_hoc_ten: '304ATL',
+            dkmh_thu_trong_tuan_ma: 5,
+            dkmh_tu_dien_giang_vien_ten_vn: 'TS. Mẫu',
+            tiet_hoc: '123----------',
+            'tuanhoc-1': 'x',
+          },
+        ],
+      },
+    };
+    const res = parseHocPhanDaDangKyJson(sample, { academicYear: 2026, term: 2 });
+    expect(res).toHaveLength(1);
+    expect(res[0]!.status).toBe('registered');
+    expect(res[0]!.meetings[0]!.periods).toEqual([1, 2, 3]);
   });
 
   it('parses provisional tuition summary', () => {

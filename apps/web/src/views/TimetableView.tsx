@@ -709,6 +709,20 @@ export function TimetableView() {
           >
             {/* LEFT COLUMN: Aurora AI Card + Pastel Course Cards / Group Drawer */}
             <aside className="space-y-4">
+              {/* Pre-semester notice when open groups exist but no registered schedule yet */}
+              {selectedSections.length === 0 && allSections.length > 0 ? (
+                <div
+                  className="rounded-[14px] border p-3.5 text-[12px] leading-relaxed"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'rgba(29, 78, 216, 0.22)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  Học kỳ mới chưa bắt đầu (HK2 2026–2027 bắt đầu từ <strong>04/01/2027</strong>) hoặc chưa có lịch cố định. Bạn có thể bấm chọn trước các nhóm lớp mở bên dưới hoặc dùng <strong>AI Xếp lịch tự động</strong>.
+                </div>
+              ) : null}
+
               {/* Optional Permission Hint Banner when no timetable data yet */}
               {allSections.length === 0 && missingTtPermission ? (
                 <div

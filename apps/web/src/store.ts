@@ -108,7 +108,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
   activeScenarioId: null,
   reminders: [],
   manualTotalCredits: 168,
-  semesterStartMonday: '2027-01-11',
+  semesterStartMonday: '2027-01-04',
   syncStatus: 'idle',
   syncMessage: null,
   consentModalOpen: false,
@@ -180,7 +180,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       extensionId: (meta.extensionId as string) || '',
       consent: (meta.consent as ConsentState) || { granted: false, persist: true },
       manualTotalCredits: typeof meta.manualTotalCredits === 'number' ? meta.manualTotalCredits : 168,
-      semesterStartMonday: (meta.semesterStartMonday as string) || '2027-01-11',
+      semesterStartMonday: (meta.semesterStartMonday as string) || '2027-01-04',
       bundle,
       whatIf: whatIfRec?.map ?? {},
       courseComponents: compMap,
@@ -326,7 +326,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     if (existingReminders.length === 0) {
       const demoReminders: ReminderItem[] = [
         { id: 'r1', title: 'Hạn đăng ký học phần HK2 2026–2027', date: '2027-01-05', kind: 'registration', note: 'Kiểm tra nhóm mở và trùng lịch trước 17:00' },
-        { id: 'r2', title: 'Bắt đầu học kỳ 2 năm học 2026–2027', date: '2027-01-11', kind: 'other', note: 'Tuần 1' },
+        { id: 'r2', title: 'Bắt đầu học kỳ 2 năm học 2026–2027', date: '2027-01-04', kind: 'other', note: 'Tuần 1 (04/01/2027)' },
         { id: 'r3', title: 'Hạn nộp học phí HK2 (dự kiến)', date: '2027-02-15', kind: 'tuition', note: 'Kiểm tra thông báo Phòng Tài chính' },
       ];
       for (const r of demoReminders) await db.reminders.put(r);

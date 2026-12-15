@@ -10,6 +10,7 @@ import {
   parseDanhMucHocPhanJson,
   parseExamScheduleHtml,
   parseGradesTermHtml,
+  parseHocPhanDaDangKyJson,
   parseInitCalendarJson,
   parsePlanHtml,
   parseProfileHtml,
@@ -237,24 +238,56 @@ async function performReadOnlySync(): Promise<
 
       await delay(140);
 
-      // 5b. Registered fixed timetable via initcalendar
-      let registeredSections: Section[] = [];
+      // 5b. Registered timetable: try BOTH hocphandadangky (works before semester start date e.g. 04/01/2027)
+      // and initcalendar, merging them so pre-semester registered courses are never empty.
+      const regByKey = new Map<string, Section>();
+      const reqPayload = JSON.stringify({
+        namhoc: regTerm.academicYear,
+        hocky: String(regTerm.term),
+        dkmh_tu_dien_nien_khoa_nam_hoc: regTerm.academicYear,
+        dkmh_tu_dien_hoc_ky_ma: String(regTerm.term),
+      });
+
+      try {
+        const regJson = await fetchJson(`${DKMH_API_BASE}/hocphandadangky`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: reqPayload,
+        });
+        for (const s of parseHocPhanDaDangKyJson(regJson, regTerm)) {
+          regByKey.set(`${s.courseCode}__${s.groupCode}`, s);
+        }
+      } catch {
+        // Fallback to initcalendar below
+      }
+
+      await delay(120);
+
       try {
         const calJson = await fetchJson(`${DKMH_API_BASE}/initcalendar`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            namhoc: regTerm.academicYear,
-            hocky: String(regTerm.term),
-          }),
+          body: reqPayload,
         });
-        registeredSections = parseInitCalendarJson(calJson, regTerm);
+        for (const s of parseInitCalendarJson(calJson, regTerm)) {
+          const k = `${s.courseCode}__${s.groupCode}`;
+          const existing = regByKey.get(k);
+          if (!existing || existing.meetings.length === 0) {
+            regByKey.set(k, s);
+          }
+        }
       } catch {
-        warnings.push({
-          step: 'timetable',
-          message: 'Không đọc được thời khóa biểu đã đăng ký từ dkmhback.ctu.edu.vn.',
-        });
+        if (regByKey.size === 0) {
+          warnings.push({
+            step: 'timetable',
+            message: 'Không đọc được thời khóa biểu đã đăng ký từ dkmhback.ctu.edu.vn.',
+          });
+        }
       }
+
+      const registeredSections = [...regByKey.values()].sort(
+        (a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode)
+      );
 
       // 5c. Open course groups (danhmuchocphan) for courses in this term's KHHT + registered courses
       const targetCourseCodes = new Set<string>();

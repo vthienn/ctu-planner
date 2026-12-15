@@ -297,6 +297,52 @@ export function parseDanhMucHocPhanJson(json: unknown, termRef: TermRef): Sectio
 }
 
 /**
+ * Parse POST /api/v1/dangkyhocphan/hocphandadangky response into registered Section[].
+ * Works even before the semester start date (e.g. HK2 starting 04/01/2027) when initcalendar
+ * for the current week may return empty.
+ */
+export function parseHocPhanDaDangKyJson(json: unknown, termRef: TermRef): Section[] {
+  if (!json || typeof json !== 'object') return [];
+  const root = json as Record<string, unknown>;
+  const data = root.data;
+
+  // Collect candidate arrays containing schedule rows (CTU nests timetable rows under data.tkb / data.data / data.danhsach / data)
+  const candidateArrays: unknown[][] = [];
+  if (Array.isArray(data)) {
+    candidateArrays.push(data);
+  } else if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    for (const key of ['tkb', 'data_tkb', 'thoikhoabieu', 'data', 'danhsach', 'hocphandadangky']) {
+      if (Array.isArray(obj[key])) {
+        candidateArrays.push(obj[key] as unknown[]);
+      }
+    }
+    // Also scan any nested array that holds objects with dkmh_tu_dien_hoc_phan_ma
+    for (const val of Object.values(obj)) {
+      if (
+        Array.isArray(val) &&
+        val.length > 0 &&
+        typeof val[0] === 'object' &&
+        val[0] !== null &&
+        'dkmh_tu_dien_hoc_phan_ma' in (val[0] as Record<string, unknown>) &&
+        !candidateArrays.includes(val)
+      ) {
+        candidateArrays.push(val);
+      }
+    }
+  }
+
+  for (const arr of candidateArrays) {
+    const parsed = parseDanhMucHocPhanJson({ data: { data: arr } }, termRef);
+    if (parsed.length > 0) {
+      return parsed.map((s) => ({ ...s, status: 'registered' }));
+    }
+  }
+
+  return [];
+}
+
+/**
  * Parse POST /api/v1/dangkyhocphan/sinhvien/thongtinhocphitam response into TuitionSummary.
  */
 export function parseTuitionJson(json: unknown, termRef?: TermRef): TuitionSummary | null {
