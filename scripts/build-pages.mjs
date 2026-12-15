@@ -39,5 +39,25 @@ const redirects = [
   '',
 ].join('\n');
 
+// Write Cloudflare Pages _headers to prevent stale index.html referencing old hashed JS chunks after deploy
+const headers = [
+  '/',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '/index.html',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '/privacy',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '/privacy.html',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '/app/',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '/app/index.html',
+  '  Cache-Control: no-cache, no-store, must-revalidate',
+  '/app/assets/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+].join('\n');
+
 fs.writeFileSync(path.join(outDir, '_redirects'), redirects, 'utf8');
+fs.writeFileSync(path.join(outDir, '_headers'), headers, 'utf8');
 console.log('Built unified Cloudflare Pages output to dist-pages/ (/, /privacy, /app)');

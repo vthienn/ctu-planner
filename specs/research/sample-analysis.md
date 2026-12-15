@@ -19,7 +19,7 @@ Hệ quả: extension cần `host_permissions` cho ít nhất `dkmh.ctu.edu.vn`,
 ## 2. Cấu trúc dữ liệu từng trang
 
 ### 2.1 Trang chủ SV
-Có: MSSV, họ tên, lớp (DI2596F2), ngành, khóa (51 – 2025), khoa/trường, cố vấn học tập (mã CB, họ tên).
+Có: MSSV, họ tên, lớp (DI2596A1), ngành, khóa (51 – 2025), khoa/trường, cố vấn học tập (mã CB, họ tên).
 **Chỉ thu thập:** MSSV, họ tên, lớp, ngành, khóa, khoa, cố vấn (tên). **Bỏ qua** phần thông tin gia đình, ngày sinh, địa chỉ, SĐT.
 
 ### 2.2 KHHT toàn khóa (= kế hoạch của cố vấn, đã có trên hệ thống)
@@ -85,8 +85,8 @@ Nguồn: menu *Xem kết quả học tập → In bảng điểm cá nhân* (`ql
 - Một lần "In tất cả học kì" trả toàn bộ lịch sử điểm chỉ bằng 1 request → thay thế việc lặp từng học kỳ.
 
 **Nội dung bảng điểm** (theo ảnh mẫu, học kỳ 1 năm học 26-27):
-- Đầu trang: "Mẫu In D5050A0", họ tên, mã số, ngày sinh, **ngành đầy đủ kèm hệ đào tạo** (`Kỹ thuật phần mềm (chương trình chất lượng cao) (DI2596F2)`).
-- Mỗi học kỳ một khối: `Học Kỳ 1 - Năm Học 26-27 (DI2596F2)` (mã lớp kèm theo từng kỳ).
+- Đầu trang: "Mẫu In D5050A0", họ tên, mã số, ngày sinh, **ngành đầy đủ kèm hệ đào tạo** (`Kỹ thuật phần mềm (chương trình chất lượng cao) (DI2596A1)`).
+- Mỗi học kỳ một khối: `Học Kỳ 1 - Năm Học 26-27 (DI2596A1)` (mã lớp kèm theo từng kỳ).
 - Cột: `Mã HP | Tên Học Phần | Nhóm | TC | Thi | L2 | T.Hợp | Q/Đổi | *`
   - **Thi** = điểm thi, **L2** = điểm thi lần 2 (thi lại), **T.Hợp** = điểm tổng hợp cuối cùng (thang 10), **Q/Đổi** = điểm chữ quy đổi, **\*** = học phần thuộc chương trình đào tạo.
   - Học phần chưa có điểm: các ô điểm trống (CT191, CT509HE, ML016, SHCVHT).

@@ -177,7 +177,7 @@ describe('domain/target, components, prereq, progress, forecast, ics', () => {
           courseName: 'Toán cho khoa học máy tính',
           credits: 4,
           groupCode: 'M05',
-          instructor: 'TS. Võ Trí Thức',
+          instructor: 'TS. Lê Hoàng Nam',
           meetings: [{ weekday: 5, periods: [1, 2, 3], room: '304ATL', weeks: [1, 2] }],
         },
       ],

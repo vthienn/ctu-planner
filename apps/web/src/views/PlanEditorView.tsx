@@ -399,22 +399,26 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
     return { lockedEntries: locked, editableInitial: editable };
   }, [initialPlan, completedOrActiveCodes]);
 
-  const [draft, setDraft] = useState<DraftCourseItem[]>(() =>
-    [...editableInitial]
-      .map((entry, idx) => {
-        // Sync any unpassed course left in a past semester forward to the upcoming semester
-        const isPastTerm = compareTermRef(entry, nextUpcomingTerm) < 0;
-        const syncedYear = isPastTerm ? nextUpcomingTerm.academicYear : entry.academicYear;
-        const syncedTerm = isPastTerm ? nextUpcomingTerm.term : entry.term;
-        return {
-          ...entry,
-          academicYear: syncedYear,
-          term: syncedTerm,
-          uid: `${entry.courseCode}-${idx}-${syncedYear}-${syncedTerm}`,
-        };
-      })
-      .sort((a, b) => compareTermRef(a, b) || a.courseCode.localeCompare(b.courseCode))
+  const syncedInitial = useMemo(
+    () =>
+      [...editableInitial]
+        .map((entry, idx) => {
+          // Sync any unpassed course left in a past semester forward to the upcoming semester
+          const isPastTerm = compareTermRef(entry, nextUpcomingTerm) < 0;
+          const syncedYear = isPastTerm ? nextUpcomingTerm.academicYear : entry.academicYear;
+          const syncedTerm = isPastTerm ? nextUpcomingTerm.term : entry.term;
+          return {
+            ...entry,
+            academicYear: syncedYear,
+            term: syncedTerm,
+            uid: `${entry.courseCode}-${idx}-${syncedYear}-${syncedTerm}`,
+          };
+        })
+        .sort((a, b) => compareTermRef(a, b) || a.courseCode.localeCompare(b.courseCode)),
+    [editableInitial, nextUpcomingTerm]
   );
+
+  const [draft, setDraft] = useState<DraftCourseItem[]>(() => syncedInitial);
   const [history, setHistory] = useState<DraftCourseItem[][]>([]);
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [query, setQuery] = useState('');
@@ -485,7 +489,7 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
     useSensor(KeyboardSensor)
   );
 
-  const diffCount = useMemo(() => countPlanDiffs(editableInitial, draft), [editableInitial, draft]);
+  const diffCount = useMemo(() => countPlanDiffs(syncedInitial, draft), [syncedInitial, draft]);
 
   const categoryCounts = useMemo(() => {
     const counts = { all: draft.length, major: 0, general: 0, condition: 0 };

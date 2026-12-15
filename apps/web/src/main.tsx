@@ -9,6 +9,15 @@ import './i18n';
 import './index.css';
 import { App } from './App';
 
+// Auto-recover once if a stale cached HTML tries to preload an outdated hashed chunk mid-deploy
+window.addEventListener('vite:preloadError', () => {
+  const key = 'ctu-planner-chunk-reload';
+  if (!sessionStorage.getItem(key)) {
+    sessionStorage.setItem(key, '1');
+    window.location.reload();
+  }
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

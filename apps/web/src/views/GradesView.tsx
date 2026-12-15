@@ -779,7 +779,13 @@ export function GradesView() {
                       max={4.0}
                       value={targetGpa}
                       onChange={(e) => {
-                        setTargetGpa(Math.max(0, Math.min(4, Number(e.target.value) || 3.2)));
+                        const raw = e.target.value.trim();
+                        if (raw === '') {
+                          setTargetGpa(0);
+                        } else {
+                          const parsed = Number(raw);
+                          setTargetGpa(Number.isFinite(parsed) ? Math.max(0, Math.min(4, parsed)) : 0);
+                        }
                         setCustomACredits(null);
                       }}
                       className="tabular-nums h-9 w-full rounded-[10px] border px-3 text-[var(--text-primary)]"

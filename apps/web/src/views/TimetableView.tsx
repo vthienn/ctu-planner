@@ -37,7 +37,6 @@ import {
   MotionHighlightPill,
   SPRING_GENTLE,
   SPRING_SNAPPY,
-  SlidingNumber,
 } from '../components/animate-ui/primitives';
 import { emitParticlesAroundElement } from '../components/animate-ui/particles';
 import { BorderBeam, useActionFeedback } from '../components/animate-ui/effects';
@@ -347,11 +346,25 @@ export function TimetableView() {
     });
     if (ranked.length === 0) return;
     const best = ranked[0]!;
+    const bestPicks = best.sections.map((s) => ({ courseCode: s.courseCode, groupCode: s.groupCode }));
+    const sig = (picks: Array<{ courseCode: string; groupCode: string }>) =>
+      [...picks]
+        .map((p) => `${p.courseCode}:${p.groupCode}`)
+        .sort()
+        .join('|');
+    const bestSig = sig(bestPicks);
+    const duplicate = scenarios.find((sc) => sig(sc.picks) === bestSig);
+    if (duplicate) {
+      setActiveScenarioId(duplicate.id);
+      setActiveTopTab('scenario');
+      optFeedback.triggerDone();
+      return;
+    }
     await saveScenario({
       id: `opt-${Date.now()}`,
       name: `Đề xuất tối ưu (${best.metrics.daysOnCampus} ngày)`,
       termRef,
-      picks: best.sections.map((s) => ({ courseCode: s.courseCode, groupCode: s.groupCode })),
+      picks: bestPicks,
       createdAt: new Date().toISOString(),
     });
     setActiveTopTab('scenario');
@@ -581,20 +594,20 @@ export function TimetableView() {
         {/* Right: Unified Stat Chip + Export CTA */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div
-            className="tabular-nums inline-flex flex-wrap items-center gap-1.5 rounded-[12px] border px-3 py-1.5 text-[12px] font-medium"
+            className="tabular-nums inline-flex flex-wrap items-center gap-1.5 rounded-[12px] border px-3 py-1.5 text-[12px] font-medium leading-normal"
             style={{
               backgroundColor: metrics.conflictCount > 0 ? 'var(--negative-soft)' : 'var(--bg-raised)',
               borderColor: metrics.conflictCount > 0 ? 'var(--negative)' : 'var(--hairline)',
               color: metrics.conflictCount > 0 ? 'var(--negative)' : 'var(--text-secondary)',
             }}
           >
-            <SlidingNumber value={metrics.totalCredits} suffix=" TC" />
+            <span>{metrics.totalCredits} TC</span>
             <span>•</span>
-            <SlidingNumber value={metrics.daysOnCampus} suffix=" ngày học" />
+            <span>{metrics.daysOnCampus} ngày học</span>
             <span>•</span>
-            <SlidingNumber value={metrics.conflictCount} suffix=" trùng lịch" />
+            <span>{metrics.conflictCount} trùng lịch</span>
             <span>•</span>
-            <SlidingNumber value={freeDaysCount} suffix=" ngày trống" />
+            <span>{freeDaysCount} ngày trống</span>
             {hoveredPreview ? <span className="font-semibold text-[var(--accent)]">(xem trước)</span> : null}
           </div>
 

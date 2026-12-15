@@ -19,9 +19,9 @@ type SyncBundle = {
 };
 
 type Student = {
-  studentId: string;         // MSSV, vd B2505072
+  studentId: string;         // MSSV, vd B2500001
   fullName: string;
-  classCode: string;         // DI2596F2
+  classCode: string;         // DI2596A1
   major: string;             // ngành, vd "Kỹ thuật phần mềm"
   programName?: string;      // đầy đủ từ bảng điểm: "… (chương trình chất lượng cao)"
   cohort: string;            // "51 (2025)"
