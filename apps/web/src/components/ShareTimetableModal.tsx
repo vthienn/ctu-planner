@@ -2,8 +2,56 @@ import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { toPng } from 'html-to-image';
 import { Check, Download, X } from 'lucide-react';
-import { hashCourseColor } from '@ctu-planner/ui-tokens';
+import { hashCourseColorIndex } from '@ctu-planner/ui-tokens';
 import type { Section, Weekday } from '@ctu-planner/schema';
+
+interface PastelStyle {
+  bg: string;
+  border: string;
+  text: string;
+  subText: string;
+}
+
+const SHARE_PASTEL: Record<string, { light: PastelStyle; dark: PastelStyle }> = {
+  emerald: {
+    light: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', subText: '#047857' },
+    dark: { bg: 'rgba(16,185,129,0.20)', border: 'rgba(52,211,153,0.40)', text: '#A7F3D0', subText: '#6EE7B7' },
+  },
+  lavender: {
+    light: { bg: '#EDE9FE', border: '#DDD6FE', text: '#4C1D95', subText: '#5B21B6' },
+    dark: { bg: 'rgba(139,92,246,0.22)', border: 'rgba(167,139,250,0.40)', text: '#DDD6FE', subText: '#C4B5FD' },
+  },
+  amber: {
+    light: { bg: '#FFEDD5', border: '#FED7AA', text: '#7C2D12', subText: '#9A3412' },
+    dark: { bg: 'rgba(245,158,11,0.20)', border: 'rgba(251,191,36,0.40)', text: '#FDE68A', subText: '#FCD34D' },
+  },
+  rose: {
+    light: { bg: '#FFE4E6', border: '#FECDD3', text: '#881337', subText: '#9F1239' },
+    dark: { bg: 'rgba(244,63,94,0.20)', border: 'rgba(251,113,133,0.40)', text: '#FECDD3', subText: '#FDA4AF' },
+  },
+  slate: {
+    light: { bg: '#F1F5F9', border: '#CBD5E1', text: '#334155', subText: '#475569' },
+    dark: { bg: 'rgba(100,116,139,0.26)', border: 'rgba(148,163,184,0.36)', text: '#E2E8F0', subText: '#CBD5E1' },
+  },
+  sky: {
+    light: { bg: '#E0F2FE', border: '#BAE6FD', text: '#0C4A6E', subText: '#0369A1' },
+    dark: { bg: 'rgba(14,165,233,0.20)', border: 'rgba(56,189,248,0.40)', text: '#BAE6FD', subText: '#7DD3FC' },
+  },
+};
+
+const SHARE_FALLBACKS = ['sky', 'emerald', 'lavender', 'amber', 'rose'] as const;
+
+function getSharePastel(courseCode: string, dark: boolean): PastelStyle {
+  const code = courseCode.trim().toUpperCase();
+  let key: keyof typeof SHARE_PASTEL;
+  if (code === 'CT101H') key = 'emerald';
+  else if (code === 'CT104H') key = 'lavender';
+  else if (code === 'CT108H') key = 'amber';
+  else if (code.startsWith('ML')) key = 'rose';
+  else if (code === 'SHCVHT') key = 'slate';
+  else key = SHARE_FALLBACKS[hashCourseColorIndex(code) % SHARE_FALLBACKS.length]!;
+  return dark ? SHARE_PASTEL[key]!.dark : SHARE_PASTEL[key]!.light;
+}
 import { AnimatedModal, EASE_OUT, MotionHighlightPill, SPRING_GENTLE, SPRING_SNAPPY } from './animate-ui/primitives';
 import { emitParticlesAroundElement } from './animate-ui/particles';
 import { BorderBeam, useActionFeedback } from './animate-ui/effects';
@@ -143,14 +191,13 @@ export function ShareTimetableModal({
   const previewH = ratio === '4:5' ? 675 : 720;
   const rowHeight = Math.floor((previewH - 148) / maxPeriod);
 
-  const bgPage = darkCard ? '#141415' : '#ecece7';
-  const bgCard = darkCard ? '#19191b' : '#f5f5f1';
-  const bgBlock = darkCard ? '#232325' : '#e6e6e0';
-  const hairline = darkCard ? 'rgba(237,237,237,0.08)' : 'rgba(23,23,23,0.08)';
-  const hairlineStrong = darkCard ? 'rgba(237,237,237,0.14)' : 'rgba(23,23,23,0.13)';
-  const textPrimary = darkCard ? '#ededed' : '#171717';
-  const textSecondary = darkCard ? '#a1a1a6' : '#525252';
-  const textMuted = darkCard ? '#85858b' : '#737373';
+  const bgPage = darkCard ? '#0b1120' : '#f8fafc';
+  const bgCard = darkCard ? '#131c31' : '#ffffff';
+  const hairline = darkCard ? 'rgba(148,163,184,0.14)' : '#e2e8f0';
+  const hairlineStrong = darkCard ? 'rgba(148,163,184,0.24)' : '#cbd5e1';
+  const textPrimary = darkCard ? '#f1f5f9' : '#0f172a';
+  const textSecondary = darkCard ? '#cbd5e1' : '#475569';
+  const textMuted = darkCard ? '#94a3b8' : '#64748b';
 
   return (
     <AnimatedModal open={open} onClose={onClose} ariaLabel="Xuất ảnh thời khóa biểu" maxWidth={820}>
@@ -376,12 +423,11 @@ export function ShareTimetableModal({
                 );
               })}
 
-              {/* Merged continuous course blocks */}
+              {/* Merged continuous pastel course blocks synced with main Timetable */}
               {blocks.map((b) => {
                 const colIdx = days.indexOf(b.weekday);
                 if (colIdx < 0) return null;
-                const col = hashCourseColor(b.courseCode);
-                const accentBar = darkCard ? col.darkBorder : col.lightBorder;
+                const pastel = getSharePastel(b.courseCode, darkCard);
                 return (
                   <div
                     key={b.key}
@@ -390,11 +436,11 @@ export function ShareTimetableModal({
                       gridColumn: colIdx + 2,
                       gridRow: `${b.startPeriod + 1} / span ${b.span}`,
                       margin: 3,
-                      padding: '5px 6px',
-                      borderRadius: 6,
-                      backgroundColor: bgBlock,
-                      border: `1px solid ${hairlineStrong}`,
-                      borderLeft: `3px solid ${accentBar}`,
+                      padding: b.span === 1 ? '3px 6px' : '6px 7px',
+                      borderRadius: 9,
+                      backgroundColor: pastel.bg,
+                      border: `1px solid ${pastel.border}`,
+                      color: pastel.text,
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
@@ -404,21 +450,22 @@ export function ShareTimetableModal({
                   >
                     <div>
                       <div
-                        className="font-mono-num"
+                        className="tabular-nums"
                         style={{
-                          fontSize: 10,
-                          fontWeight: 600,
-                          color: textPrimary,
+                          fontSize: 9.5,
+                          fontWeight: 700,
+                          color: pastel.text,
                           lineHeight: 1.2,
                         }}
                       >
-                        {b.courseCode}
+                        {b.courseCode} • {b.groupCode}
                       </div>
                       {b.span >= 2 ? (
                         <div
                           style={{
                             fontSize: 9.5,
-                            color: textSecondary,
+                            fontWeight: 500,
+                            color: pastel.subText,
                             lineHeight: 1.25,
                             marginTop: 2,
                             display: '-webkit-box',
@@ -432,15 +479,16 @@ export function ShareTimetableModal({
                       ) : null}
                     </div>
                     <div
-                      className="font-mono-num"
+                      className="tabular-nums"
                       style={{
-                        fontSize: 9,
-                        color: textMuted,
+                        fontSize: 8.5,
+                        color: pastel.subText,
                         lineHeight: 1.2,
                         marginTop: 2,
+                        opacity: 0.9,
                       }}
                     >
-                      <div>{b.room}</div>
+                      <div style={{ fontWeight: 600 }}>{b.room}</div>
                       {b.span >= 2 ? <div>{b.timeRange}</div> : null}
                     </div>
                   </div>

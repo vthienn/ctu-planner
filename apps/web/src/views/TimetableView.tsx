@@ -1197,16 +1197,24 @@ export function TimetableView() {
                             />
                           ) : null}
 
-                          {/* Rich Hover Popover */}
+                          {/* Rich Hover Popover — auto-flips below for top rows & clamps horizontal edges so it NEVER clips */}
                           <AnimatePresence>
                             {isTooltipOpen ? (
                               <motion.div
                                 key="floating-tooltip"
-                                initial={{ opacity: 0, y: 4, scale: 0.96 }}
+                                initial={{ opacity: 0, y: b.startPeriod <= 3 ? -4 : 4, scale: 0.96 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: 2, scale: 0.97 }}
+                                exit={{ opacity: 0, y: b.startPeriod <= 3 ? -2 : 2, scale: 0.97 }}
                                 transition={{ duration: 0.15, ease: EASE_OUT }}
-                                className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 w-[250px] -translate-x-1/2 rounded-[12px] border p-3 text-[12px]"
+                                className={`pointer-events-none absolute z-50 w-[250px] rounded-[12px] border p-3 text-[12px] ${
+                                  b.startPeriod <= 3 ? 'top-full mt-2' : 'bottom-full mb-2'
+                                } ${
+                                  colIdx === 0
+                                    ? 'left-0'
+                                    : colIdx >= WEEKDAYS.length - 2
+                                    ? 'right-0'
+                                    : 'left-1/2 -translate-x-1/2'
+                                }`}
                                 style={{
                                   backgroundColor: 'var(--bg-card)',
                                   borderColor: 'var(--hairline)',
@@ -1266,7 +1274,7 @@ export function TimetableView() {
                             <>
                               <div className="min-w-0 overflow-hidden">
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="tabular-nums truncate text-[11.5px] font-bold leading-tight">
+                                  <span className="tabular-nums truncate text-[11px] font-bold leading-tight">
                                     {b.courseCode} • {b.groupCode}
                                   </span>
                                   <SubjectIcon className="h-3.5 w-3.5 shrink-0 opacity-70" strokeWidth={1.8} />

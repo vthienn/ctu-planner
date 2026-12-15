@@ -212,8 +212,22 @@ export function SupportModal({ open, initialTab = 'feedback', onClose }: Support
             className="mt-4 space-y-4"
           >
             <p className="text-[13px] text-[var(--text-secondary)]">
-              CTU Planner miễn phí, không quảng cáo và không thu thập dữ liệu sinh viên. Nếu công cụ giúp bạn xếp lịch và tính GPA nhẹ nhàng hơn, bạn có thể mời tác giả một ly cà phê để duy trì cập nhật.
+              CTU Planner miễn phí, không quảng cáo và không thu thập dữ liệu sinh viên. Nếu công cụ giúp bạn xếp lịch và tính GPA nhẹ nhàng hơn, bạn có thể quét mã QR bên dưới mời tác giả một ly cà phê để duy trì cập nhật.
             </p>
+
+            <div
+              className="flex flex-col items-center rounded-[14px] border p-4"
+              style={{ backgroundColor: '#FFFFFF', borderColor: 'var(--hairline-strong)' }}
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}donate-qr.jpg`}
+                alt="Mã QR ủng hộ tác giả CTU Planner"
+                className="h-[220px] w-[220px] rounded-[10px] object-contain"
+              />
+              <span className="mt-2 text-[12px] font-medium text-slate-600">
+                Quét bằng ứng dụng ngân hàng hoặc ví điện tử
+              </span>
+            </div>
 
             <div
               className="rounded-[12px] border p-4 space-y-2.5 text-[13px]"
