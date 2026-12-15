@@ -13,7 +13,7 @@ Thank you for reviewing **Sổ Điểm Sync** (So Diem Sync).
 
 2. **Strictly Read-Only & Local-First:**
    - The extension never asks for, reads, or stores passwords, cookies, or login tokens.
-   - It only reads academic pages (`hindex.php`, `sindex.php?mID=S101`, `qldiem/codes/index.php?mID=101`, `qldiem/codes/HamInBangDiemSinhVien.php`, `qldiem/codes/index.php?mID=201`) on `https://dkmh.ctu.edu.vn/*` when the user explicitly clicks **Sync** while already signed in to their own student session.
+   - It only reads academic pages (`hindex.php`, `sindex.php?mID=S101`, `qldiem/codes/index.php?mID=101`, `qldiem/codes/HamInBangDiemSinhVien.php`, `qldiem/codes/index.php?mID=201`, and `htql/sv/sinhvien/lichthi/xemlichthi`) on `https://dkmh.ctu.edu.vn/*`, plus optional read-only timetable/course-group APIs on `https://dkmhfe.ctu.edu.vn/*` and `https://dkmhback.ctu.edu.vn/*` (only if the user explicitly grants optional host permissions via the popup button), when the user clicks **Sync** while already signed in to their own student session.
    - All parsed data stays locally in the user's browser (`chrome.storage.local` in the extension, `IndexedDB` in the companion web app). Zero data is transmitted to any external server.
 
 3. **How to Test Without a Can Tho University Student Account:**
@@ -27,8 +27,8 @@ Thank you for reviewing **Sổ Điểm Sync** (So Diem Sync).
      - Click **"Dùng dữ liệu mẫu ẩn danh (KTPM K51)"** (Load anonymized sample data) on the onboarding screen (or inside **Dữ liệu & quyền riêng tư**).
      - Explore all features with anonymized sample data: Overview GPA chart, Grades & What-If GPA simulator, Target GPA calculator, Credit Progress, Study Plan roadmap, and Timetable builder with conflict detection.
    - **Step 3 (Origin & Permission Verification):**
-     - `manifest.json` requests only `storage` and host permission `https://dkmh.ctu.edu.vn/*`, with `externally_connectable` restricted strictly to `https://ctu-planner.pages.dev/*`.
+     - `manifest.json` requests only `storage` and host permission `https://dkmh.ctu.edu.vn/*`, with `optional_host_permissions` for `https://dkmhfe.ctu.edu.vn/*` and `https://dkmhback.ctu.edu.vn/*` (requested only on explicit user click), and `externally_connectable` restricted strictly to `https://ctu-planner.pages.dev/*`.
      - No content scripts, no `tabs` permission, no remote code, no analytics.
 
 4. **Contact:**
-   If you need any clarification or a short screen recording of a live authenticated sync on `dkmh.ctu.edu.vn`, please contact: `CONTACT_EMAIL`.
+   If you need any clarification or a short screen recording of a live authenticated sync on `dkmh.ctu.edu.vn`, please contact: `thienb2505072@student.ctu.edu.vn`.

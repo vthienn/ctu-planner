@@ -36,7 +36,7 @@ Not an official product of Can Tho University.
 2. Sign in to your student portal in the browser as usual.
 3. Open the companion web app (or click the button in the extension popup) and confirm data sync.
 
-Support & privacy contact: `CONTACT_EMAIL`
+Support & privacy contact: `thienb2505072@student.ctu.edu.vn`
 Privacy Policy: `https://ctu-planner.pages.dev/privacy`
 
 Not an official product of Can Tho University.

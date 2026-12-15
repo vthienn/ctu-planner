@@ -10,7 +10,7 @@
 1. Truy cập https://partner.microsoft.com/en-us/dashboard/microsoftedge/public/login
 2. Đăng nhập bằng tài khoản Microsoft cá nhân (Outlook/Hotmail).
 3. Đăng ký chương trình **Microsoft Edge** (hoàn toàn **miễn phí**, không cần thẻ tín dụng).
-4. Hoàn tất xác minh email và điền thông tin nhà phát triển cá nhân (Display name, email liên hệ `CONTACT_EMAIL`).
+4. Hoàn tất xác minh email và điền thông tin nhà phát triển cá nhân (Display name, email liên hệ `thienb2505072@student.ctu.edu.vn`).
 
 ### 2. Tạo tiện ích mới & Upload bản prod
 1. Trong Partner Center → chọn **Create new extension**.
@@ -21,7 +21,7 @@
    - **Properties:**
      - Category: `Productivity`
      - Privacy policy URL: `https://ctu-planner.pages.dev/privacy`
-     - Support contact email: thay `CONTACT_EMAIL` bằng email thật của bạn.
+     - Support contact email: thay `thienb2505072@student.ctu.edu.vn` bằng email thật của bạn.
    - **Store listings** (tạo cả 2 ngôn ngữ `Vietnamese` và `English`):
      - Copy nội dung từ `store/listing.vi.md` và `store/listing.en.md`.
      - Upload icon `300x300` từ `apps/extension/icons/icon-300.png`.
@@ -30,7 +30,7 @@
    - **Availability:**
      - Chọn chế độ **Hidden / Unlisted** (chỉ người có link trực tiếp mới cài được) cho đợt phát hành đầu tiên để bạn và nhóm bạn test thực tế an toàn.
    - **Notes for certification:**
-     - Copy toàn bộ nội dung từ `store/reviewer-notes.md` (nhớ thay `CONTACT_EMAIL`).
+     - Copy toàn bộ nội dung từ `store/reviewer-notes.md` (nhớ thay `thienb2505072@student.ctu.edu.vn`).
 5. Bấm **Publish**.
    - Thời gian duyệt dự kiến trên Edge Add-ons: thường **2–5 ngày làm việc**.
 
@@ -53,7 +53,7 @@ Ngay khi bạn có **Edge Extension ID** (và sau này thêm **Chrome Extension 
 1. Truy cập https://chrome.google.com/webstore/devconsole
 2. Đăng nhập tài khoản Google của bạn.
 3. Đóng phí đăng ký nhà phát triển một lần **5 USD** (thẻ Visa/Mastercard/MoMo Visa).
-4. Xác minh email liên hệ trong tab **Account** (điền email thật thay `CONTACT_EMAIL`).
+4. Xác minh email liên hệ trong tab **Account** (điền email thật thay `thienb2505072@student.ctu.edu.vn`).
 
 ### 2. Tạo item mới & điền thông tin
 1. Bấm **New Item** → Upload `store/so-diem-sync-prod.zip`.
@@ -74,7 +74,7 @@ Ngay khi bạn có **Edge Extension ID** (và sau này thêm **Chrome Extension 
 
 ## Phần D — Checklist trước khi bấm Submit
 
-- [ ] Đã thay mọi chuỗi `CONTACT_EMAIL` bằng email thật của bạn (trong `apps/landing/privacy.html`, `store/listing.*.md`, `store/reviewer-notes.md`).
+- [ ] Đã thay mọi chuỗi `thienb2505072@student.ctu.edu.vn` bằng email thật của bạn (trong `apps/landing/privacy.html`, `store/listing.*.md`, `store/reviewer-notes.md`).
 - [ ] Đã deploy Cloudflare Pages và kiểm tra mở thành công cả 3 URL: `/`, `/privacy`, `/app/`.
 - [ ] Nếu domain Cloudflare Pages khác `https://ctu-planner.pages.dev`, đã chạy lại `$env:PROD_ORIGIN='...'; pnpm package:extension`.
 - [ ] Đã test cài bản `apps/extension/dist` (prod build) bằng **Load unpacked** trên Edge và xác nhận kết nối đồng bộ thành công với domain thật.

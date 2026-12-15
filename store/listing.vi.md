@@ -36,7 +36,7 @@ Không phải sản phẩm chính thức của Trường Đại học Cần Thơ
 2. Mở cổng quản lý đào tạo của bạn và đăng nhập như bình thường.
 3. Mở ứng dụng web đi kèm (hoặc bấm nút trong popup của Sổ Điểm Sync) và xác nhận đồng bộ dữ liệu.
 
-Liên hệ hỗ trợ & quyền riêng tư: `CONTACT_EMAIL`
+Liên hệ hỗ trợ & quyền riêng tư: `thienb2505072@student.ctu.edu.vn`
 Chính sách quyền riêng tư: `https://ctu-planner.pages.dev/privacy`
 
 Không phải sản phẩm chính thức của Trường Đại học Cần Thơ.

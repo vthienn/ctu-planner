@@ -8,7 +8,7 @@ import { useActionFeedback } from './animate-ui/effects';
  * Cấu hình thông tin góp ý & ủng hộ dự án — bạn có thể thay bằng link/STK thật của mình tại đây.
  */
 export const SUPPORT_CONFIG = {
-  feedbackEmail: 'ctuplanner.feedback@example.com',
+  feedbackEmail: 'thienb2505072@student.ctu.edu.vn',
   githubIssuesUrl: '',
 };
 
