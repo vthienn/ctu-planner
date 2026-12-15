@@ -151,7 +151,7 @@ export function AnimatedProgress({
           hasSettledRef.current = true;
           emitParticlesFromElement(trackRef.current, 'settle', clamped / 100, 0.5);
         }}
-        style={{ backgroundColor: color }}
+        style={{ background: color }}
       >
         {/* Silk Sheen Sweep gliding seamlessly along the filled bar as it expands */}
         <motion.span

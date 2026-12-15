@@ -1,10 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Upload } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { Check, GraduationCap, Upload } from 'lucide-react';
 import { computeProgressReport, type CourseStatus } from '@ctu-planner/domain';
 import { isConditionByName, isPhysicalEducation } from '@ctu-planner/regulations';
-import { CurriculumSchema } from '@ctu-planner/schema';
+import { CurriculumSchema, type LetterGrade } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
 import { ErrorBanner, InfoBanner } from '../components/StateBlocks';
 import {
@@ -14,7 +24,6 @@ import {
   SPRING_GENTLE,
   SlidingNumber,
 } from '../components/animate-ui/primitives';
-import { SpotlightCard } from '../components/animate-ui/effects';
 
 const STATUS_LABELS: Record<CourseStatus, string> = {
   missing: 'Còn thiếu',
@@ -22,6 +31,37 @@ const STATUS_LABELS: Record<CourseStatus, string> = {
   passed: 'Đã đạt',
   failed: 'Cần học lại',
 };
+
+const LETTER_BAR_COLORS: Record<string, string> = {
+  A: '#10B981',
+  'B+': '#3B82F6',
+  B: '#1D4ED8',
+  'C+': '#F59E0B',
+  C: '#D97706',
+  'D+': '#EF4444',
+  D: '#DC2626',
+  F: '#B91C1C',
+};
+
+function getGradeBadgeStyle(letter?: LetterGrade): { bg: string; color: string } {
+  switch (letter) {
+    case 'A':
+      return { bg: 'var(--positive-soft)', color: 'var(--positive)' };
+    case 'B+':
+      return { bg: '#E0F2FE', color: '#0284C7' };
+    case 'B':
+      return { bg: 'var(--accent-soft)', color: 'var(--accent)' };
+    case 'C+':
+    case 'C':
+      return { bg: 'var(--warning-soft)', color: 'var(--warning)' };
+    case 'D+':
+    case 'D':
+    case 'F':
+      return { bg: 'var(--negative-soft)', color: 'var(--negative)' };
+    default:
+      return { bg: 'var(--bg-raised)', color: 'var(--text-muted)' };
+  }
+}
 
 export function ProgressView() {
   const { bundle, manualTotalCredits, setManualTotalCredits, importCurriculum } = usePlannerStore();
@@ -40,7 +80,7 @@ export function ProgressView() {
     [bundle?.terms, bundle?.plan, bundle?.curriculum, manualTotalCredits]
   );
 
-  // Physical Education (GDTC) tracking: only list courses that have name/grade; otherwise summarize missing out of 4
+  // Physical Education (GDTC) tracking
   const peSummary = useMemo(() => {
     const requiredCount = 4;
     const takenPe = new Map<string, { courseCode: string; courseName: string; letter?: string }>();
@@ -61,7 +101,7 @@ export function ProgressView() {
     return { requiredCount, items, passedCount, missingCount };
   }, [bundle?.terms]);
 
-  // Condition courses synced strictly with study plan (KHHT) + taken (*) courses
+  // Condition courses synced with study plan (KHHT) + taken (*) courses
   const syncedConditionCourses = useMemo(() => {
     const planCodes = new Set((bundle?.plan ?? []).map((p) => p.courseCode));
     return progress.conditionCourses.filter(
@@ -70,7 +110,8 @@ export function ProgressView() {
         (planCodes.size === 0 || planCodes.has(c.courseCode) || c.status === 'passed' || c.status === 'in-progress')
     );
   }, [progress.conditionCourses, bundle?.plan]);
-  // Letter grade distribution (US-9) — strictly exclude (*) condition courses and GDTC
+
+  // Letter grade distribution — strictly exclude (*) condition courses and GDTC
   const letterDist = useMemo(() => {
     const counts: Record<string, number> = { A: 0, 'B+': 0, B: 0, 'C+': 0, C: 0, 'D+': 0, D: 0, F: 0 };
     for (const t of bundle?.terms ?? []) {
@@ -84,6 +125,8 @@ export function ProgressView() {
     }
     return Object.entries(counts).map(([letter, count]) => ({ letter, count }));
   }, [bundle?.terms]);
+
+  const maxBarCount = Math.max(4, ...letterDist.map((d) => d.count));
 
   const handleCurriculumFile = async (file: File) => {
     setImportError(null);
@@ -101,7 +144,7 @@ export function ProgressView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {progress.mode === 'khht-fallback' ? (
         <InfoBanner>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -117,7 +160,7 @@ export function ProgressView() {
                   max={220}
                   value={manualTotalCredits ?? 150}
                   onChange={(e) => setManualTotalCredits(Number(e.target.value) || 150)}
-                  className="font-mono-num h-8 w-20 rounded-[8px] border px-2 text-right text-[var(--text-primary)]"
+                  className="tabular-nums h-8 w-20 rounded-[8px] border px-2 text-right text-[var(--text-primary)]"
                   style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline-strong)' }}
                 />
               </label>
@@ -125,9 +168,9 @@ export function ProgressView() {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-3 text-[12px] font-medium text-[var(--text-primary)]"
-                style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline-strong)' }}
+                style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline-strong)' }}
               >
-                <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Upload className="h-3.5 w-3.5" strokeWidth={1.6} />
                 Nhập CTĐT (JSON)
               </button>
               <input
@@ -147,175 +190,295 @@ export function ProgressView() {
 
       {importError ? <ErrorBanner message={importError} /> : null}
 
-      {/* Main total progress bar */}
-      <SpotlightCard
-        className="rounded-[12px] border p-5"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+      {/* CARD 1: Top Full-Width Credit Progress Card */}
+      <section
+        className="rounded-[16px] border p-5"
+        style={{
+          backgroundColor: 'var(--bg-card)',
+          borderColor: 'var(--hairline)',
+          boxShadow: 'var(--shadow-sm)',
+        }}
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Tiến trình tín chỉ tốt nghiệp</h2>
-          <span className="font-mono-num inline-flex items-baseline gap-1 text-[15px] font-medium text-[var(--text-primary)]">
-            <SlidingNumber value={progress.earnedCredits} animateOnMount />
-            <span>/ {progress.requiredCredits} tín chỉ (</span>
-            <SlidingNumber value={progress.percent} suffix="%" animateOnMount />
-            <span>)</span>
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <GraduationCap className="h-5 w-5 text-[var(--accent)]" strokeWidth={1.8} />
+            <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              Tiến trình tín chỉ tốt nghiệp
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="tabular-nums inline-flex items-baseline gap-1 text-[14px] font-semibold text-[var(--text-primary)]">
+              <SlidingNumber value={progress.earnedCredits} animateOnMount />
+              <span className="text-[var(--text-muted)]">/ {progress.requiredCredits} tín chỉ</span>
+            </span>
+            <span
+              className="tabular-nums inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold text-white"
+              style={{ background: 'linear-gradient(90deg, #1D4ED8, #2563EB)' }}
+            >
+              <SlidingNumber value={progress.percent} suffix="%" animateOnMount />
+            </span>
+          </div>
         </div>
-        <div className="mt-3">
+
+        {/* Main Progress Bar (h-3, blue-to-indigo gradient) */}
+        <div className="mt-3.5">
           <AnimatedProgress
             percent={progress.percent}
-            color="var(--accent)"
+            color="linear-gradient(90deg, #2563EB, #4F46E5)"
             height={12}
-            delay={0.22}
+            delay={0.18}
             ariaLabel="Tiến trình tín chỉ tốt nghiệp"
           />
         </div>
 
-        {/* Group bars */}
-        <div className="mt-5 space-y-3">
-          {progress.groups.map((g, gIdx) => (
-            <div key={g.id} className="space-y-1">
-              <div className="flex items-center justify-between text-[13px]">
-                <span className="text-[var(--text-primary)]">{g.name}</span>
-                <span className="font-mono-num text-[var(--text-secondary)]">
-                  {g.earnedCredits}/{g.requiredCredits} TC
-                </span>
+        {/* 2-Column Group Sub-cards */}
+        <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          {progress.groups.map((g, gIdx) => {
+            const hasCredits = g.earnedCredits > 0;
+            return (
+              <div
+                key={g.id}
+                className="rounded-[12px] border p-3.5"
+                style={{
+                  backgroundColor: hasCredits ? 'var(--accent-soft)' : 'var(--bg-page)',
+                  borderColor: hasCredits ? 'rgba(37, 99, 235, 0.16)' : 'var(--hairline)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="font-medium text-[var(--text-primary)]">{g.name}</span>
+                  <span
+                    className="tabular-nums font-semibold"
+                    style={{ color: hasCredits ? 'var(--accent)' : 'var(--text-muted)' }}
+                  >
+                    {g.earnedCredits} / {g.requiredCredits} TC ({g.percent}%)
+                  </span>
+                </div>
+                <div className="mt-2.5">
+                  <AnimatedProgress
+                    percent={g.percent}
+                    color={hasCredits ? 'linear-gradient(90deg, #2563EB, #3B82F6)' : 'var(--hairline-strong)'}
+                    height={7}
+                    delay={0.3 + gIdx * 0.08}
+                    ariaLabel={g.name}
+                  />
+                </div>
               </div>
-              <AnimatedProgress
-                percent={g.percent}
-                color="var(--text-secondary)"
-                height={6}
-                delay={0.34 + gIdx * 0.08}
-                ariaLabel={g.name}
-              />
-            </div>
-          ))}
+            );
+          })}
         </div>
-      </SpotlightCard>
+      </section>
 
-      {/* Condition courses + Grade distribution chart */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <SpotlightCard
-          className="rounded-[12px] border p-5"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+      {/* Middle Row: 7/12 Condition Courses & GDTC + 5/12 Letter Grade Bar Chart */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* CARD 2: Left 7/12 — Học phần điều kiện (*) & GDTC */}
+        <section
+          className="rounded-[16px] border p-5 lg:col-span-7"
+          style={{
+            backgroundColor: 'var(--bg-card)',
+            borderColor: 'var(--hairline)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
         >
-          <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Học phần điều kiện (*) & GDTC</h2>
-          <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
-            Đồng bộ theo kế hoạch học tập; không tính vào ĐTB tích lũy
-          </p>
-          <ul className="mt-3 divide-y text-[13px]" style={{ borderColor: 'var(--hairline)' }}>
-            {syncedConditionCourses.map((c) => (
-              <li key={c.courseCode} className="flex items-center justify-between gap-2 py-2">
-                <div className="min-w-0">
-                  <span className="font-mono-num mr-2 text-[var(--text-muted)]">{c.courseCode}</span>
-                  <span className="text-[var(--text-primary)]">{c.courseName}</span>
-                </div>
-                <span
-                  className="shrink-0 rounded-[6px] px-2 py-0.5 text-[12px] font-medium"
-                  style={
-                    c.status === 'passed'
-                      ? { backgroundColor: 'var(--positive-soft)', color: 'var(--positive)' }
-                      : { backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }
-                  }
-                >
-                  {c.status === 'passed' ? `Đạt (${c.latestLetter})` : STATUS_LABELS[c.status]}
-                </span>
-              </li>
-            ))}
+          <div>
+            <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              Học phần điều kiện (*) &amp; GDTC
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+              Đồng bộ theo kế hoạch học tập • Không tính vào ĐTB tích lũy
+            </p>
+          </div>
 
-            {/* Physical Education (GDTC): list taken/graded ones, plus missing summary out of 4 */}
-            {peSummary.items.map((pe) => (
-              <li key={pe.courseCode} className="flex items-center justify-between gap-2 py-2">
-                <div className="min-w-0">
-                  <span className="font-mono-num mr-2 text-[var(--text-muted)]">{pe.courseCode}</span>
-                  <span className="text-[var(--text-primary)]">{pe.courseName}</span>
-                </div>
-                <span
-                  className="shrink-0 rounded-[6px] px-2 py-0.5 text-[12px] font-medium"
-                  style={
-                    pe.letter && pe.letter !== 'F'
-                      ? { backgroundColor: 'var(--positive-soft)', color: 'var(--positive)' }
-                      : { backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }
-                  }
+          <ul className="mt-4 divide-y text-[13px]" style={{ borderColor: 'var(--hairline)' }}>
+            {syncedConditionCourses.map((c) => {
+              const isPassed = c.status === 'passed';
+              return (
+                <li
+                  key={c.courseCode}
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
                 >
-                  {pe.letter ? `Đạt (${pe.letter})` : 'Đang học'}
-                </span>
-              </li>
-            ))}
+                  <div className="min-w-0">
+                    <span className="tabular-nums mr-2 font-semibold text-[var(--text-muted)]">
+                      {c.courseCode}
+                    </span>
+                    <span className="font-medium text-[var(--text-primary)]">{c.courseName}</span>
+                  </div>
+                  {isPassed ? (
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                      style={{
+                        backgroundColor: 'var(--positive-soft)',
+                        color: 'var(--positive)',
+                        borderColor: 'rgba(21, 128, 61, 0.2)',
+                      }}
+                    >
+                      <Check className="h-3 w-3" strokeWidth={2.2} />
+                      Đạt ({c.latestLetter})
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[12px] font-medium"
+                      style={{ backgroundColor: 'var(--bg-raised)', color: 'var(--text-muted)' }}
+                    >
+                      {STATUS_LABELS[c.status]}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
 
-            <li className="flex items-center justify-between gap-2 py-2">
+            {/* Physical Education (GDTC) taken items */}
+            {peSummary.items.map((pe) => {
+              const passed = Boolean(pe.letter && pe.letter !== 'F');
+              return (
+                <li key={pe.courseCode} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <span className="tabular-nums mr-2 font-semibold text-[var(--text-muted)]">
+                      {pe.courseCode}
+                    </span>
+                    <span className="font-medium text-[var(--text-primary)]">{pe.courseName}</span>
+                  </div>
+                  {passed ? (
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                      style={{
+                        backgroundColor: 'var(--positive-soft)',
+                        color: 'var(--positive)',
+                        borderColor: 'rgba(21, 128, 61, 0.2)',
+                      }}
+                    >
+                      <Check className="h-3 w-3" strokeWidth={2.2} />
+                      Đạt ({pe.letter})
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[12px] font-medium"
+                      style={{ backgroundColor: 'var(--bg-raised)', color: 'var(--text-muted)' }}
+                    >
+                      Đang học
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+
+            {/* GDTC Summary Row */}
+            <li className="flex items-center justify-between gap-3 pt-2.5">
               <div className="min-w-0">
-                <span className="font-mono-num mr-2 text-[var(--text-muted)]">GDTC</span>
-                <span className="text-[var(--text-primary)]">
+                <span className="tabular-nums mr-2 font-semibold text-[var(--text-muted)]">GDTC</span>
+                <span className="font-medium text-[var(--text-primary)]">
                   Giáo dục thể chất ({peSummary.passedCount}/{peSummary.requiredCount} học phần)
                 </span>
               </div>
-              <span
-                className="shrink-0 rounded-[6px] px-2 py-0.5 text-[12px] font-medium"
-                style={
-                  peSummary.missingCount === 0
-                    ? { backgroundColor: 'var(--positive-soft)', color: 'var(--positive)' }
-                    : { backgroundColor: 'var(--warning-soft)', color: 'var(--warning)' }
-                }
-              >
-                {peSummary.missingCount === 0
-                  ? 'Đã đủ'
-                  : `Còn thiếu ${peSummary.missingCount} học phần`}
-              </span>
+              {peSummary.missingCount === 0 ? (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                  style={{
+                    backgroundColor: 'var(--positive-soft)',
+                    color: 'var(--positive)',
+                    borderColor: 'rgba(21, 128, 61, 0.2)',
+                  }}
+                >
+                  <Check className="h-3 w-3" strokeWidth={2.2} />
+                  Đã đủ
+                </span>
+              ) : (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
+                  style={{ backgroundColor: 'var(--warning-soft)', color: 'var(--warning)' }}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--warning)' }} />
+                  Còn thiếu {peSummary.missingCount} học phần
+                </span>
+              )}
             </li>
           </ul>
-        </SpotlightCard>
+        </section>
 
-        <SpotlightCard
-          className="rounded-[12px] border p-5"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+        {/* CARD 3: Right 5/12 — Phân bố điểm chữ (Multi-color Bar Chart) */}
+        <section
+          className="flex flex-col rounded-[16px] border p-5 lg:col-span-5"
+          style={{
+            backgroundColor: 'var(--bg-card)',
+            borderColor: 'var(--hairline)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
         >
-          <h2 className="text-[16px] font-medium text-[var(--text-primary)]">Phân bố điểm chữ</h2>
-          <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
-            Không tính các học phần điều kiện (*) và GDTC
-          </p>
-          <div className="mt-3 h-[220px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={letterDist} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
-                <CartesianGrid stroke="var(--hairline-strong)" strokeDasharray="3 3" vertical={false} />
+          <div>
+            <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">Phân bố điểm chữ</h2>
+            <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+              Không tính các học phần điều kiện (*) và GDTC
+            </p>
+          </div>
+
+          <div className="mt-4 min-h-[260px] flex-1 w-full">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={letterDist} margin={{ top: 22, right: 8, bottom: 4, left: -20 }}>
+                <CartesianGrid stroke="var(--hairline)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="letter"
-                  tick={{ fill: 'var(--text-muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}
-                  axisLine={{ stroke: 'var(--hairline-strong)' }}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 500 }}
+                  axisLine={{ stroke: 'var(--hairline)' }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: 'var(--text-muted)', fontSize: 12, fontFamily: 'var(--font-mono)' }}
+                  domain={[0, maxBarCount]}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
+                  cursor={{ fill: 'var(--accent-soft)', opacity: 0.45 }}
                   contentStyle={{
                     backgroundColor: 'var(--bg-card)',
-                    borderColor: 'var(--hairline-strong)',
-                    borderRadius: 8,
+                    borderColor: 'var(--hairline)',
+                    borderRadius: 12,
                     fontSize: 12,
+                    boxShadow: 'var(--shadow-float)',
                   }}
                 />
-                <Bar dataKey="count" name="Số học phần" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" name="Số học phần" radius={[6, 6, 0, 0]} maxBarSize={36}>
+                  {letterDist.map((entry) => (
+                    <Cell key={entry.letter} fill={LETTER_BAR_COLORS[entry.letter] ?? '#2563EB'} />
+                  ))}
+                  <LabelList
+                    dataKey="count"
+                    position="top"
+                    offset={6}
+                    style={{
+                      fill: 'var(--text-secondary)',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                    }}
+                  />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </SpotlightCard>
+        </section>
       </div>
 
-      {/* Filterable course list */}
+      {/* CARD 4: Bottom Full-Width Filterable Course List */}
       <section
-        className="overflow-hidden rounded-[12px] border"
-        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
+        className="overflow-hidden rounded-[16px] border"
+        style={{
+          backgroundColor: 'var(--bg-card)',
+          borderColor: 'var(--hairline)',
+          boxShadow: 'var(--shadow-sm)',
+        }}
       >
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4"
           style={{ borderColor: 'var(--hairline)' }}
         >
-          <h2 className="text-[15px] font-medium text-[var(--text-primary)]">Danh sách học phần theo trạng thái</h2>
-          <div className="flex flex-wrap gap-1.5">
+          <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
+            Danh sách học phần theo trạng thái
+          </h2>
+          <div
+            className="inline-flex flex-wrap items-center gap-1 rounded-[10px] border p-1"
+            style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline)' }}
+          >
             {(['in-progress', 'passed', 'failed'] as Array<Exclude<CourseStatus, 'missing'>>).map((st) => {
               const active = filter === st;
               return (
@@ -323,8 +486,11 @@ export function ProgressView() {
                   key={st}
                   type="button"
                   onClick={() => setFilter(st)}
-                  className="relative h-8 rounded-[8px] px-3 text-[12px] font-medium"
-                  style={{ color: active ? 'var(--accent)' : 'var(--text-secondary)' }}
+                  className="relative h-8 rounded-[8px] px-3 text-[12px] transition-colors"
+                  style={{
+                    color: active ? 'var(--accent)' : 'var(--text-muted)',
+                    fontWeight: active ? 600 : 500,
+                  }}
                 >
                   {active ? (
                     <MotionHighlightPill
@@ -341,6 +507,7 @@ export function ProgressView() {
             })}
           </div>
         </div>
+
         <motion.div layout transition={SPRING_GENTLE} className="overflow-x-auto">
           <AnimatePresence mode="wait" initial={false}>
             <motion.table
@@ -356,30 +523,66 @@ export function ProgressView() {
                   className="border-b text-[12px] text-[var(--text-muted)]"
                   style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--bg-page)' }}
                 >
-                  <th className="px-5 py-2 text-left font-normal">Mã HP</th>
-                  <th className="px-3 py-2 text-left font-normal">Tên học phần</th>
-                  <th className="px-3 py-2 text-right font-normal">Tín chỉ</th>
-                  <th className="px-5 py-2 text-right font-normal">Kết quả</th>
+                  <th className="px-5 py-2.5 text-left font-medium">Mã HP</th>
+                  <th className="px-3 py-2.5 text-left font-medium">Tên học phần</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Tín chỉ</th>
+                  <th className="px-5 py-2.5 text-right font-medium">Kết quả</th>
                 </tr>
               </thead>
               <tbody>
                 {progress.byStatus[filter].length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-5 py-6 text-center text-[var(--text-muted)]">
+                    <td colSpan={4} className="px-5 py-8 text-center text-[var(--text-muted)]">
                       Không có học phần nào trong nhóm này
                     </td>
                   </tr>
                 ) : (
-                  progress.byStatus[filter].map((c) => (
-                    <tr key={c.courseCode} className="border-b last:border-b-0" style={{ borderColor: 'var(--hairline)' }}>
-                      <td className="font-mono-num px-5 py-2">{c.courseCode}</td>
-                      <td className="px-3 py-2 text-[var(--text-primary)]">{c.courseName}</td>
-                      <td className="font-mono-num px-3 py-2 text-right text-[var(--text-secondary)]">{c.credits}</td>
-                      <td className="font-mono-num px-5 py-2 text-right text-[var(--text-secondary)]">
-                        {c.latestLetter ?? STATUS_LABELS[c.status]}
-                      </td>
-                    </tr>
-                  ))
+                  progress.byStatus[filter].map((c) => {
+                    const gradeBadge = c.latestLetter ? getGradeBadgeStyle(c.latestLetter as LetterGrade) : null;
+                    return (
+                      <tr
+                        key={c.courseCode}
+                        className="border-b transition-colors last:border-b-0 hover:bg-[var(--bg-page)]"
+                        style={{ borderColor: 'var(--hairline)' }}
+                      >
+                        <td className="tabular-nums px-5 py-3 font-semibold text-[var(--text-primary)]">
+                          {c.courseCode}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-[var(--text-primary)]">{c.courseName}</td>
+                        <td className="tabular-nums px-3 py-3 text-right text-[var(--text-secondary)]">
+                          {c.credits}
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          {c.status === 'in-progress' ? (
+                            <span
+                              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
+                              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                            >
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: 'var(--accent)' }}
+                              />
+                              Đang học
+                            </span>
+                          ) : gradeBadge && c.latestLetter ? (
+                            <span
+                              className="tabular-nums inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
+                              style={{ backgroundColor: gradeBadge.bg, color: gradeBadge.color }}
+                            >
+                              {c.latestLetter}
+                            </span>
+                          ) : (
+                            <span
+                              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold"
+                              style={{ backgroundColor: 'var(--negative-soft)', color: 'var(--negative)' }}
+                            >
+                              {STATUS_LABELS[c.status]}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </motion.table>
