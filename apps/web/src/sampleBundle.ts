@@ -2,11 +2,11 @@ import type { SyncBundle } from '@ctu-planner/schema';
 
 /**
  * Fully synthetic, anonymized demo bundle for KTPM K51 CTU structure (0 real student data or PII).
- * Internally consistent CTU 4.0 GPA math:
- * - HK1 25-26: 15 condition credits -> term GPA 3.40, cumulative GPA 0.00, earned 15 TC
- * - HK2 25-26: 12 GPA credits -> term GPA 3.33, cumulative GPA 3.33, earned 27 TC
- * - HK3 25-26: 8 GPA + 8 condition credits -> term GPA 3.63, cumulative GPA 3.50, earned 43 TC
- * - HK1 26-27 (provisional): 9 graded TC + 4 in-progress TC -> provisional cumulative GPA 3.45
+ * Internally consistent CTU 4.0 GPA math (Xuất sắc):
+ * - HK1 25-26: 15 condition credits -> term GPA 3.80, cumulative GPA 0.00, earned 15 TC
+ * - HK2 25-26: 12 GPA credits -> term GPA 3.75, cumulative GPA 3.75, earned 27 TC
+ * - HK3 25-26: 8 GPA + 8 condition credits -> term GPA 3.88, cumulative GPA 3.85, earned 43 TC
+ * - HK1 26-27 (provisional): 9 graded TC + 4 in-progress TC -> provisional cumulative GPA 3.79 (Xuất sắc)
  */
 export const DEMO_SYNC_BUNDLE: SyncBundle = {
   schemaVersion: '1.0',
@@ -35,21 +35,21 @@ export const DEMO_SYNC_BUNDLE: SyncBundle = {
       term: 1,
       classCode: 'DI2596A1',
       enrollments: [
-        { courseCode: 'FL010H', courseName: 'Nghe nói và ngữ âm thực hành (*)', credits: 4, groupCode: 'M01', isCondition: true, examScore: 8.2, score10: 8.2, letter: 'B+', inProgram: true, source: 'transcript' },
-        { courseCode: 'FL011H', courseName: 'Đọc hiểu (*)', credits: 3, groupCode: 'M01', isCondition: true, examScore: 9.1, score10: 9.1, letter: 'A', inProgram: true, source: 'transcript' },
-        { courseCode: 'FL012H', courseName: 'Viết (*)', credits: 3, groupCode: 'M01', isCondition: true, examScore: 7.8, score10: 7.8, letter: 'B', inProgram: true, source: 'transcript' },
-        { courseCode: 'FL013H', courseName: 'Ngữ pháp ứng dụng (*)', credits: 2, groupCode: 'M01', isCondition: true, examScore: 8.4, score10: 8.4, letter: 'B+', inProgram: true, source: 'transcript' },
-        { courseCode: 'FL014H', courseName: 'Kỹ năng thuyết trình (*)', credits: 3, groupCode: 'M01', isCondition: true, examScore: 7.3, score10: 7.3, letter: 'B', inProgram: true, source: 'transcript' },
+        { courseCode: 'FL010H', courseName: 'Nghe nói và ngữ âm thực hành (*)', credits: 4, groupCode: 'M01', isCondition: true, examScore: 9.1, score10: 9.1, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'FL011H', courseName: 'Đọc hiểu (*)', credits: 3, groupCode: 'M01', isCondition: true, examScore: 9.2, score10: 9.2, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'FL012H', courseName: 'Viết (*)', credits: 3, groupCode: 'M01', isCondition: true, examScore: 8.4, score10: 8.4, letter: 'B+', inProgram: true, source: 'transcript' },
+        { courseCode: 'FL013H', courseName: 'Ngữ pháp ứng dụng (*)', credits: 2, groupCode: 'M01', isCondition: true, examScore: 9.0, score10: 9.0, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'FL014H', courseName: 'Kỹ năng thuyết trình (*)', credits: 3, groupCode: 'M01', isCondition: true, examScore: 8.6, score10: 8.6, letter: 'B+', inProgram: true, source: 'transcript' },
         { courseCode: 'SHCVHT', courseName: 'Cố vấn học tập sinh hoạt lớp', credits: 0, groupCode: '101', isCondition: false, source: 'transcript' },
       ],
       official: {
         registeredCredits: 15,
-        termGpa4: 3.4,
+        termGpa4: 3.8,
         earnedTermCredits: 15,
         cumulativeGpa4: 0.0,
         totalEarnedCredits: 15,
-        trainingScore: 88,
-        trainingLabel: 'Tốt',
+        trainingScore: 92,
+        trainingLabel: 'Xuất sắc',
       },
     },
     {
@@ -57,20 +57,20 @@ export const DEMO_SYNC_BUNDLE: SyncBundle = {
       term: 2,
       classCode: 'DI2596A1',
       enrollments: [
-        { courseCode: 'CT005H', courseName: 'Nền tảng công nghệ số', credits: 4, groupCode: 'M01', isCondition: false, examScore: 8.3, score10: 8.3, letter: 'B+', inProgram: true, source: 'transcript' },
-        { courseCode: 'CT052H', courseName: 'Đại số tuyến tính và hình học', credits: 3, groupCode: 'M01', isCondition: false, examScore: 7.4, score10: 7.4, letter: 'B', inProgram: true, source: 'transcript' },
-        { courseCode: 'CT100H', courseName: 'Kỹ năng học đại học', credits: 2, groupCode: 'M01', isCondition: false, examScore: 9.2, score10: 9.2, letter: 'A', inProgram: true, source: 'transcript' },
-        { courseCode: 'ML014', courseName: 'Triết học Mác - Lênin', credits: 3, groupCode: '02', isCondition: false, examScore: 7.6, score10: 7.6, letter: 'B', inProgram: true, source: 'transcript' },
+        { courseCode: 'CT005H', courseName: 'Nền tảng công nghệ số', credits: 4, groupCode: 'M01', isCondition: false, examScore: 9.2, score10: 9.2, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'CT052H', courseName: 'Đại số tuyến tính và hình học', credits: 3, groupCode: 'M01', isCondition: false, examScore: 8.5, score10: 8.5, letter: 'B+', inProgram: true, source: 'transcript' },
+        { courseCode: 'CT100H', courseName: 'Kỹ năng học đại học', credits: 2, groupCode: 'M01', isCondition: false, examScore: 9.4, score10: 9.4, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'ML014', courseName: 'Triết học Mác - Lênin', credits: 3, groupCode: '02', isCondition: false, examScore: 8.2, score10: 8.2, letter: 'B+', inProgram: true, source: 'transcript' },
         { courseCode: 'SHCVHT', courseName: 'Cố vấn học tập sinh hoạt lớp', credits: 0, groupCode: '101', isCondition: false, source: 'transcript' },
       ],
       official: {
         registeredCredits: 12,
-        termGpa4: 3.33,
+        termGpa4: 3.75,
         earnedTermCredits: 12,
-        cumulativeGpa4: 3.33,
+        cumulativeGpa4: 3.75,
         totalEarnedCredits: 27,
-        trainingScore: 84,
-        trainingLabel: 'Tốt',
+        trainingScore: 90,
+        trainingLabel: 'Xuất sắc',
       },
     },
     {
@@ -78,21 +78,21 @@ export const DEMO_SYNC_BUNDLE: SyncBundle = {
       term: 3,
       classCode: 'DI2596A1',
       enrollments: [
-        { courseCode: 'CT051H', courseName: 'Vi - Tích phân', credits: 4, groupCode: 'M01', isCondition: false, examScore: 8.6, score10: 8.6, letter: 'B+', inProgram: true, source: 'transcript' },
-        { courseCode: 'CT054H', courseName: 'Lập trình căn bản A', credits: 4, groupCode: 'M01', isCondition: false, examScore: 9.4, score10: 9.4, letter: 'A', inProgram: true, source: 'transcript' },
-        { courseCode: 'QP010E', courseName: 'Giáo dục quốc phòng và An ninh 1 (*)', credits: 2, groupCode: 'A01', isCondition: true, examScore: 8.8, score10: 8.8, letter: 'B+', inProgram: true, source: 'transcript' },
-        { courseCode: 'QP011E', courseName: 'Giáo dục quốc phòng và An ninh 2 (*)', credits: 2, groupCode: 'A01', isCondition: true, examScore: 9.3, score10: 9.3, letter: 'A', inProgram: true, source: 'transcript' },
-        { courseCode: 'QP012', courseName: 'Giáo dục quốc phòng và An ninh 3 (*)', credits: 2, groupCode: 'A02', isCondition: true, examScore: 7.7, score10: 7.7, letter: 'B', inProgram: true, source: 'transcript' },
-        { courseCode: 'QP013', courseName: 'Giáo dục quốc phòng và An ninh 4 (*)', credits: 2, groupCode: 'A02', isCondition: true, examScore: 8.1, score10: 8.1, letter: 'B+', inProgram: true, source: 'transcript' },
+        { courseCode: 'CT051H', courseName: 'Vi - Tích phân', credits: 4, groupCode: 'M01', isCondition: false, examScore: 9.3, score10: 9.3, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'CT054H', courseName: 'Lập trình căn bản A', credits: 4, groupCode: 'M01', isCondition: false, examScore: 9.5, score10: 9.5, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'QP010E', courseName: 'Giáo dục quốc phòng và An ninh 1 (*)', credits: 2, groupCode: 'A01', isCondition: true, examScore: 9.1, score10: 9.1, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'QP011E', courseName: 'Giáo dục quốc phòng và An ninh 2 (*)', credits: 2, groupCode: 'A01', isCondition: true, examScore: 9.4, score10: 9.4, letter: 'A', inProgram: true, source: 'transcript' },
+        { courseCode: 'QP012', courseName: 'Giáo dục quốc phòng và An ninh 3 (*)', credits: 2, groupCode: 'A02', isCondition: true, examScore: 8.6, score10: 8.6, letter: 'B+', inProgram: true, source: 'transcript' },
+        { courseCode: 'QP013', courseName: 'Giáo dục quốc phòng và An ninh 4 (*)', credits: 2, groupCode: 'A02', isCondition: true, examScore: 8.8, score10: 8.8, letter: 'B+', inProgram: true, source: 'transcript' },
         { courseCode: 'SHCVHT', courseName: 'Cố vấn học tập sinh hoạt lớp', credits: 0, groupCode: '101', isCondition: false, source: 'transcript' },
       ],
       official: {
         registeredCredits: 16,
-        termGpa4: 3.63,
+        termGpa4: 3.88,
         earnedTermCredits: 16,
-        cumulativeGpa4: 3.5,
+        cumulativeGpa4: 3.85,
         totalEarnedCredits: 43,
-        trainingScore: 91,
+        trainingScore: 94,
         trainingLabel: 'Xuất sắc',
       },
     },
@@ -101,9 +101,9 @@ export const DEMO_SYNC_BUNDLE: SyncBundle = {
       term: 1,
       classCode: 'DI2596A1',
       enrollments: [
-        { courseCode: 'CT053H', courseName: 'Xác suất thống kê', credits: 3, groupCode: 'M01', isCondition: false, examScore: 8.8, score10: 8.8, letter: 'B+', source: 'term-page' },
-        { courseCode: 'CT173H', courseName: 'Kiến trúc máy tính', credits: 3, groupCode: 'M02', isCondition: false, examScore: 6.8, score10: 6.8, letter: 'C+', source: 'term-page' },
-        { courseCode: 'CT177H', courseName: 'Cấu trúc dữ liệu', credits: 3, groupCode: 'M01', isCondition: false, examScore: 9.1, score10: 9.1, letter: 'A', source: 'term-page' },
+        { courseCode: 'CT053H', courseName: 'Xác suất thống kê', credits: 3, groupCode: 'M01', isCondition: false, examScore: 9.1, score10: 9.1, letter: 'A', source: 'term-page' },
+        { courseCode: 'CT173H', courseName: 'Kiến trúc máy tính', credits: 3, groupCode: 'M02', isCondition: false, examScore: 7.8, score10: 7.8, letter: 'B', source: 'term-page' },
+        { courseCode: 'CT177H', courseName: 'Cấu trúc dữ liệu', credits: 3, groupCode: 'M01', isCondition: false, examScore: 9.4, score10: 9.4, letter: 'A', source: 'term-page' },
         { courseCode: 'CT191', courseName: 'Luật công nghệ thông tin và đạo đức nghề nghiệp', credits: 1, groupCode: 'M01', isCondition: false, source: 'term-page' },
         { courseCode: 'CT509HE', courseName: 'Kỹ năng tư duy phản biện', credits: 1, groupCode: 'M01', isCondition: false, source: 'term-page' },
         { courseCode: 'ML016', courseName: 'Kinh tế chính trị Mác - Lênin', credits: 2, groupCode: '04', isCondition: false, source: 'term-page' },

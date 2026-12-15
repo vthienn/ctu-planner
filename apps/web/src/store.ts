@@ -154,7 +154,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     if (
       bundle?.student?.studentId === 'B2500001' &&
       (bundle.student.fullName === 'Nguyễn Văn An' ||
-        bundle.terms?.[0]?.official?.termGpa4 === 3.53)
+        bundle.terms?.[0]?.official?.termGpa4 === 3.53 ||
+        bundle.terms?.[0]?.official?.termGpa4 === 3.4)
     ) {
       bundle = DEMO_SYNC_BUNDLE;
       bundleMigrated = true;
