@@ -151,11 +151,12 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     let bundleMigrated = Boolean(
       bundle?.plan && rawBundle?.plan && bundle.plan.length !== rawBundle.plan.length
     );
-    if (bundle?.student?.studentId === 'B2500001' && bundle.student.fullName === 'Nguyễn Văn An') {
-      bundle = {
-        ...bundle,
-        student: { ...bundle.student, fullName: 'Sinh viên mẫu (KTPM K51)' },
-      };
+    if (
+      bundle?.student?.studentId === 'B2500001' &&
+      (bundle.student.fullName === 'Nguyễn Văn An' ||
+        bundle.terms?.[0]?.official?.termGpa4 === 3.53)
+    ) {
+      bundle = DEMO_SYNC_BUNDLE;
       bundleMigrated = true;
     }
     if (bundle && bundleMigrated) {
