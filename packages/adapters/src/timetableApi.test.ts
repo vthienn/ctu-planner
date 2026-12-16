@@ -135,29 +135,62 @@ describe('CTU dkmhback & exam schedule adapters', () => {
     expect(open[0]!.meetings[1]!.periods).toEqual([6, 7]);
   });
 
-  it('parses hocphandadangky fallback before semester start date (04/01/2027)', () => {
+  it('parses hocphandadangky nested data.data[].data_nhom_hp[] (registered + all open groups)', () => {
     const sample = {
       code: 200,
       data: {
-        tkb: [
+        data: [
           {
             dkmh_tu_dien_hoc_phan_ma: 'CT101H',
-            dkmh_nhom_hoc_phan_ma: 'M05',
             dkmh_tu_dien_hoc_phan_ten_vn: 'Toán cho khoa học máy tính',
             dkmh_tu_dien_hoc_phan_so_tin_chi: 4,
-            dkmh_tu_dien_phong_hoc_ten: '304ATL',
-            dkmh_thu_trong_tuan_ma: 5,
-            dkmh_tu_dien_giang_vien_ten_vn: 'TS. Mẫu',
-            tiet_hoc: '123----------',
-            'tuanhoc-1': 'x',
+            dkmh_nhom_hoc_phan_ma: 'M05',
+            data_nhom_hp: [
+              {
+                dkmh_nhom_hoc_phan_ma: 'M05',
+                dkmh_tu_dien_lop_hoc_phan_si_so: 40,
+                dkmh_tu_dien_lop_hoc_phan_si_so_hien_tai: 34,
+                dkmh_tu_dien_lop_hoc_phan_si_so_con_lai: 6,
+                data: [
+                  {
+                    dkmh_tu_dien_hoc_phan_ma: 'CT101H',
+                    dkmh_thu_trong_tuan_ma: 5,
+                    tiet_hoc: '123----------',
+                    dkmh_tu_dien_phong_hoc_ten: '304ATL',
+                    tuan_hoc: [1, 2, 3, 4],
+                    gv: 'TS. Mẫu A',
+                  },
+                ],
+              },
+              {
+                dkmh_nhom_hoc_phan_ma: 'M06',
+                dkmh_tu_dien_lop_hoc_phan_si_so: 40,
+                dkmh_tu_dien_lop_hoc_phan_si_so_hien_tai: 25,
+                dkmh_tu_dien_lop_hoc_phan_si_so_con_lai: 15,
+                data: [
+                  {
+                    dkmh_tu_dien_hoc_phan_ma: 'CT101H',
+                    dkmh_thu_trong_tuan_ma: 3,
+                    tiet_hoc: '-----678-----',
+                    dkmh_tu_dien_phong_hoc_ten: '201/DI',
+                    tuan_hoc: [1, 2, 3, 4],
+                    gv: 'TS. Mẫu B',
+                  },
+                ],
+              },
+            ],
           },
         ],
       },
     };
     const res = parseHocPhanDaDangKyJson(sample, { academicYear: 2026, term: 2 });
-    expect(res).toHaveLength(1);
-    expect(res[0]!.status).toBe('registered');
-    expect(res[0]!.meetings[0]!.periods).toEqual([1, 2, 3]);
+    expect(res.registered).toHaveLength(1);
+    expect(res.registered[0]!.groupCode).toBe('M05');
+    expect(res.registered[0]!.remainingSeats).toBe(6);
+    expect(res.registered[0]!.meetings[0]!.periods).toEqual([1, 2, 3]);
+    expect(res.open).toHaveLength(2);
+    expect(res.open[1]!.groupCode).toBe('M06');
+    expect(res.open[1]!.remainingSeats).toBe(15);
   });
 
   it('parses provisional tuition summary', () => {

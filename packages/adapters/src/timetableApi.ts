@@ -296,50 +296,165 @@ export function parseDanhMucHocPhanJson(json: unknown, termRef: TermRef): Sectio
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode));
 }
 
+export interface HocPhanDaDangKyResult {
+  registered: Section[];
+  open: Section[];
+}
+
+function parseWeeksFromField(raw: Record<string, unknown>): number[] {
+  if (Array.isArray(raw.tuan_hoc)) {
+    return raw.tuan_hoc
+      .map((w) => Number(w))
+      .filter((w) => Number.isInteger(w) && w >= 1 && w <= 25)
+      .sort((a, b) => a - b);
+  }
+  const weeks: number[] = [];
+  for (let w = 1; w <= 25; w++) {
+    const flag = String(raw[`tuanhoc-${w}`] ?? '').trim().toLowerCase();
+    if (flag && flag !== '-' && flag !== '0') {
+      weeks.push(w);
+    }
+  }
+  return weeks;
+}
+
 /**
- * Parse POST /api/v1/dangkyhocphan/hocphandadangky response into registered Section[].
- * Works even before the semester start date (e.g. HK2 starting 04/01/2027) when initcalendar
- * for the current week may return empty.
+ * Parse POST /api/v1/dangkyhocphan/hocphandadangky response into { registered, open }.
+ * Exact CTU schema (verified from dkmhfe main.js):
+ *   data.data[] = course objects with:
+ *     - dkmh_tu_dien_hoc_phan_ma, dkmh_tu_dien_hoc_phan_ten_vn, dkmh_tu_dien_hoc_phan_so_tin_chi
+ *     - dkmh_nhom_hoc_phan_ma (currently registered group code, if any)
+ *     - data_nhom_hp[] = all open group objects for that course:
+ *         dkmh_nhom_hoc_phan_ma, dkmh_tu_dien_lop_hoc_phan_si_so,
+ *         dkmh_tu_dien_lop_hoc_phan_si_so_hien_tai, dkmh_tu_dien_lop_hoc_phan_si_so_con_lai,
+ *         data[] = session slots (dkmh_thu_trong_tuan_ma, tiet_hoc, dkmh_tu_dien_phong_hoc_ten, tuan_hoc, gv)
  */
-export function parseHocPhanDaDangKyJson(json: unknown, termRef: TermRef): Section[] {
-  if (!json || typeof json !== 'object') return [];
+export function parseHocPhanDaDangKyJson(json: unknown, termRef: TermRef): HocPhanDaDangKyResult {
+  if (!json || typeof json !== 'object') return { registered: [], open: [] };
   const root = json as Record<string, unknown>;
   const data = root.data;
 
-  // Collect candidate arrays containing schedule rows (CTU nests timetable rows under data.tkb / data.data / data.danhsach / data)
-  const candidateArrays: unknown[][] = [];
-  if (Array.isArray(data)) {
-    candidateArrays.push(data);
-  } else if (data && typeof data === 'object') {
+  const registered: Section[] = [];
+  const open: Section[] = [];
+  const seenOpen = new Set<string>();
+  const seenReg = new Set<string>();
+
+  const courseRows = Array.isArray((data as Record<string, unknown> | undefined)?.data)
+    ? ((data as { data: unknown[] }).data)
+    : Array.isArray(data)
+    ? data
+    : [];
+
+  for (const rawCourse of courseRows) {
+    if (!rawCourse || typeof rawCourse !== 'object') continue;
+    const c = rawCourse as Record<string, unknown>;
+    const courseCode = String(c.dkmh_tu_dien_hoc_phan_ma ?? '').trim();
+    const courseName = String(c.dkmh_tu_dien_hoc_phan_ten_vn ?? '').trim();
+    const credits = Math.max(0, Math.round(Number(c.dkmh_tu_dien_hoc_phan_so_tin_chi ?? 0)));
+    const selectedGroupCode = String(c.dkmh_nhom_hoc_phan_ma ?? '').trim();
+    if (!courseCode) continue;
+
+    const groups = Array.isArray(c.data_nhom_hp) ? c.data_nhom_hp : [];
+    for (const rawGroup of groups) {
+      if (!rawGroup || typeof rawGroup !== 'object') continue;
+      const g = rawGroup as Record<string, unknown>;
+      const groupCode = String(g.dkmh_nhom_hoc_phan_ma ?? '').trim();
+      if (!groupCode) continue;
+
+      const capRaw = Number(g.dkmh_tu_dien_lop_hoc_phan_si_so);
+      const enrolledRaw = Number(g.dkmh_tu_dien_lop_hoc_phan_si_so_hien_tai);
+      const remainRaw = Number(g.dkmh_tu_dien_lop_hoc_phan_si_so_con_lai ?? g.si_so_con_lai);
+      const capacity = Number.isFinite(capRaw) && capRaw >= 0 ? Math.round(capRaw) : undefined;
+      const remainingSeats =
+        Number.isFinite(remainRaw) && remainRaw >= 0 ? Math.round(remainRaw) : undefined;
+      const enrolled =
+        Number.isFinite(enrolledRaw) && enrolledRaw >= 0
+          ? Math.round(enrolledRaw)
+          : capacity !== undefined && remainingSeats !== undefined
+          ? Math.max(0, capacity - remainingSeats)
+          : undefined;
+
+      const slotRows = Array.isArray(g.data) ? g.data : [];
+      const meetings: MeetingTime[] = [];
+      const seenMeetings = new Set<string>();
+      let instructor: string | undefined;
+
+      for (const rawSlot of slotRows) {
+        if (!rawSlot || typeof rawSlot !== 'object') continue;
+        const s = rawSlot as Record<string, unknown>;
+        if (!instructor) {
+          const gv = String(
+            s.dkmh_tu_dien_giang_vien_ten_vn ?? s.gv ?? c.thong_tin_giang_vien ?? ''
+          ).trim();
+          if (gv) instructor = gv;
+        }
+        const weekday = toWeekday(s.dkmh_thu_trong_tuan_ma);
+        const periods = parsePeriodMask(String(s.tiet_hoc ?? ''));
+        const room = String(s.dkmh_tu_dien_phong_hoc_ten ?? '').trim() || '—';
+        const weeks = parseWeeksFromField(s);
+
+        if (weekday && periods.length > 0) {
+          const mKey = `${weekday}:${periods.join(',')}:${room}`;
+          if (!seenMeetings.has(mKey)) {
+            seenMeetings.add(mKey);
+            meetings.push({ weekday, periods, room, weeks });
+          }
+        }
+      }
+
+      meetings.sort(
+        (a, b) => a.weekday - b.weekday || (a.periods[0] ?? 0) - (b.periods[0] ?? 0)
+      );
+
+      const isPicked = Boolean(selectedGroupCode && selectedGroupCode === groupCode);
+      const secKey = `${courseCode}__${groupCode}`;
+
+      const sectionObj: Section = {
+        academicYear: termRef.academicYear,
+        term: termRef.term,
+        courseCode,
+        courseName: courseName || courseCode,
+        credits,
+        groupCode,
+        instructor,
+        capacity,
+        enrolled,
+        remainingSeats,
+        status: isPicked ? 'registered' : 'open',
+        meetings,
+      };
+
+      if (!seenOpen.has(secKey)) {
+        seenOpen.add(secKey);
+        open.push({ ...sectionObj, status: 'open' });
+      }
+      if (isPicked && !seenReg.has(secKey)) {
+        seenReg.add(secKey);
+        registered.push({ ...sectionObj, status: 'registered' });
+      }
+    }
+  }
+
+  // Fallback for flat tkb arrays if data_nhom_hp wasn't present
+  if (registered.length === 0 && open.length === 0 && data && typeof data === 'object') {
     const obj = data as Record<string, unknown>;
-    for (const key of ['tkb', 'data_tkb', 'thoikhoabieu', 'data', 'danhsach', 'hocphandadangky']) {
+    for (const key of ['tkb', 'data_tkb', 'thoikhoabieu', 'danhsach']) {
       if (Array.isArray(obj[key])) {
-        candidateArrays.push(obj[key] as unknown[]);
-      }
-    }
-    // Also scan any nested array that holds objects with dkmh_tu_dien_hoc_phan_ma
-    for (const val of Object.values(obj)) {
-      if (
-        Array.isArray(val) &&
-        val.length > 0 &&
-        typeof val[0] === 'object' &&
-        val[0] !== null &&
-        'dkmh_tu_dien_hoc_phan_ma' in (val[0] as Record<string, unknown>) &&
-        !candidateArrays.includes(val)
-      ) {
-        candidateArrays.push(val);
+        const parsed = parseDanhMucHocPhanJson({ data: { data: obj[key] } }, termRef);
+        if (parsed.length > 0) {
+          return {
+            registered: parsed.map((s) => ({ ...s, status: 'registered' })),
+            open: [],
+          };
+        }
       }
     }
   }
 
-  for (const arr of candidateArrays) {
-    const parsed = parseDanhMucHocPhanJson({ data: { data: arr } }, termRef);
-    if (parsed.length > 0) {
-      return parsed.map((s) => ({ ...s, status: 'registered' }));
-    }
-  }
+  registered.sort((a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode));
+  open.sort((a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode));
 
-  return [];
+  return { registered, open };
 }
 
 /**

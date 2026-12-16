@@ -84,7 +84,7 @@ btnOpenWeb.addEventListener('click', () => {
 });
 
 btnGrantTt.addEventListener('click', () => {
-  chrome.permissions.request({ origins: TIMETABLE_ORIGINS }, (granted) => {
+  chrome.permissions.request({ permissions: ['cookies'], origins: TIMETABLE_ORIGINS }, (granted) => {
     if (granted) {
       elFeedback.className = 'feedback';
       elFeedback.textContent = 'Đã cấp quyền đọc cổng Thời khóa biểu. Đang đồng bộ dữ liệu.';

@@ -35,7 +35,7 @@ import {
 declare const __EXT_ALLOWED_ORIGINS__: string[];
 declare const __EXT_WEB_APP_URL__: string;
 
-const EXT_VERSION = '0.2.0';
+const EXT_VERSION = '0.2.1';
 const WEB_APP_DEFAULT_URL = __EXT_WEB_APP_URL__;
 const CTU_BASE = 'https://dkmh.ctu.edu.vn/htql/sinhvien';
 const CTU_SV_BASE = 'https://dkmh.ctu.edu.vn/htql/sv/sinhvien';
@@ -50,10 +50,45 @@ function delay(ms: number): Promise<void> {
 
 async function hasTimetablePermissions(): Promise<boolean> {
   return new Promise((resolve) => {
-    chrome.permissions.contains({ origins: TIMETABLE_ORIGINS }, (granted) => {
+    chrome.permissions.contains({ permissions: ['cookies'], origins: TIMETABLE_ORIGINS }, (granted) => {
       resolve(Boolean(granted));
     });
   });
+}
+
+/**
+ * Reads the in-memory session access_token cookie set by dkmhfe.ctu.edu.vn
+ * (used strictly in the Authorization: Bearer header for read-only dkmhback calls; never stored).
+ */
+async function getDkmhAccessToken(): Promise<string | null> {
+  if (!chrome.cookies) return null;
+  for (const url of ['https://dkmhfe.ctu.edu.vn/', 'https://dkmhback.ctu.edu.vn/', 'https://dkmh.ctu.edu.vn/']) {
+    const token = await new Promise<string | null>((resolve) => {
+      chrome.cookies.get({ url, name: 'access_token' }, (cookie) => {
+        resolve(cookie?.value ? cookie.value : null);
+      });
+    });
+    if (token) return token;
+  }
+  return null;
+}
+
+async function fetchDkmhJson(url: string, token: string, init?: RequestInit): Promise<unknown> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  const res = await fetch(url, {
+    redirect: 'follow',
+    ...init,
+    headers,
+  });
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    throw new Error(`HTTP_${res.status}`);
+  }
+  return res.json();
 }
 
 async function fetchText(url: string, init?: RequestInit): Promise<string> {
@@ -66,19 +101,6 @@ async function fetchText(url: string, init?: RequestInit): Promise<string> {
     throw new Error(`HTTP_${res.status}`);
   }
   return res.text();
-}
-
-async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    redirect: 'follow',
-    ...init,
-  });
-  if (res.status === 204) return null;
-  if (!res.ok) {
-    throw new Error(`HTTP_${res.status}`);
-  }
-  return res.json();
 }
 
 async function checkCtuLoggedIn(): Promise<boolean> {
@@ -214,124 +236,100 @@ async function performReadOnlySync(): Promise<
         'Chưa cấp quyền đọc cổng Thời khóa biểu (dkmhfe.ctu.edu.vn). Mở popup Sổ Điểm Sync và bấm "Bật đồng bộ Thời khóa biểu" để lấy TKB và nhóm lớp mở.',
     });
   } else {
-    try {
-      // 5a. Registration rules -> current registration term & open/locked status
-      let regTerm: TermRef = latestTermRef;
-      let registrationWindow: string | undefined;
-      let isRegistrationOpen = false;
-
-      try {
-        const rulesJson = await fetchJson(`${DKMH_API_BASE}/sinhvien/quydinhdangky`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        });
-        const rules = parseQuyDinhDangKyJson(rulesJson);
-        if (rules) {
-          regTerm = { academicYear: rules.academicYear, term: rules.term };
-          registrationWindow = rules.registrationWindow;
-          isRegistrationOpen = rules.isRegistrationOpen;
-        }
-      } catch {
-        // Fallback to latestTermRef if quydinhdangky fails
-      }
-
-      await delay(140);
-
-      // 5b. Registered timetable: try BOTH hocphandadangky (works before semester start date e.g. 04/01/2027)
-      // and initcalendar, merging them so pre-semester registered courses are never empty.
-      const regByKey = new Map<string, Section>();
-      const reqPayload = JSON.stringify({
-        namhoc: regTerm.academicYear,
-        hocky: String(regTerm.term),
-        dkmh_tu_dien_nien_khoa_nam_hoc: regTerm.academicYear,
-        dkmh_tu_dien_hoc_ky_ma: String(regTerm.term),
+    const accessToken = await getDkmhAccessToken();
+    if (!accessToken) {
+      warnings.push({
+        step: 'timetable',
+        message:
+          'Chưa có phiên cổng Đăng ký học phần (dkmhfe). Hãy bấm mở mục "Đăng ký học phần" trên hệ thống CTU 1 lần rồi bấm Đồng bộ lại.',
       });
-
+    } else {
       try {
-        const regJson = await fetchJson(`${DKMH_API_BASE}/hocphandadangky`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: reqPayload,
-        });
-        for (const s of parseHocPhanDaDangKyJson(regJson, regTerm)) {
-          regByKey.set(`${s.courseCode}__${s.groupCode}`, s);
-        }
-      } catch {
-        // Fallback to initcalendar below
-      }
+        // 5a. Registration rules -> current registration term & open/locked window
+        let regTerm: TermRef = latestTermRef;
+        let registrationWindow: string | undefined;
+        let isRegistrationOpen = false;
 
-      await delay(120);
-
-      try {
-        const calJson = await fetchJson(`${DKMH_API_BASE}/initcalendar`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: reqPayload,
-        });
-        for (const s of parseInitCalendarJson(calJson, regTerm)) {
-          const k = `${s.courseCode}__${s.groupCode}`;
-          const existing = regByKey.get(k);
-          if (!existing || existing.meetings.length === 0) {
-            regByKey.set(k, s);
-          }
-        }
-      } catch {
-        if (regByKey.size === 0) {
-          warnings.push({
-            step: 'timetable',
-            message: 'Không đọc được thời khóa biểu đã đăng ký từ dkmhback.ctu.edu.vn.',
-          });
-        }
-      }
-
-      const registeredSections = [...regByKey.values()].sort(
-        (a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode)
-      );
-
-      // 5c. Open course groups (danhmuchocphan) for courses in this term's KHHT + registered courses
-      const targetCourseCodes = new Set<string>();
-      for (const s of registeredSections) {
-        if (s.credits > 0) targetCourseCodes.add(s.courseCode);
-      }
-      for (const p of plan ?? []) {
-        if (p.academicYear === regTerm.academicYear && p.term === regTerm.term && p.credits > 0) {
-          targetCourseCodes.add(p.courseCode);
-        }
-      }
-
-      const collectedOpen: Section[] = [];
-      const codesToQuery = [...targetCourseCodes].slice(0, 12);
-
-      // During open registration (or probe first course to confirm if open groups are available)
-      if (codesToQuery.length > 0) {
-        const queryList = isRegistrationOpen ? codesToQuery : codesToQuery.slice(0, 1);
-        let probedOpen = false;
-
-        for (let i = 0; i < queryList.length; i++) {
-          const code = queryList[i]!;
-          await delay(120);
-          try {
-            const url = `${DKMH_API_BASE}/sinhvien/danhmuchocphan?dkmh_tu_dien_nien_khoa_nam_hoc=${encodeURIComponent(
-              String(regTerm.academicYear)
-            )}&dkmh_tu_dien_hoc_ky_ma=${encodeURIComponent(String(regTerm.term))}&dkmh_tu_dien_hoc_phan_ma=${encodeURIComponent(
-              code
-            )}`;
-            const dmJson = await fetchJson(url);
-            const parsedOpen = parseDanhMucHocPhanJson(dmJson, regTerm);
-            if (parsedOpen.length > 0) {
-              probedOpen = true;
-              collectedOpen.push(...parsedOpen);
+        try {
+          const rulesJson = await fetchDkmhJson(
+            `${DKMH_API_BASE}/sinhvien/quydinhdangky`,
+            accessToken,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: '{}',
             }
-          } catch {
-            // Skip individual course lookup failure
+          );
+          const rules = parseQuyDinhDangKyJson(rulesJson);
+          if (rules) {
+            regTerm = { academicYear: rules.academicYear, term: rules.term };
+            registrationWindow = rules.registrationWindow;
+            isRegistrationOpen = rules.isRegistrationOpen;
+          }
+        } catch {
+          // Fallback to latestTermRef
+        }
+
+        await delay(120);
+
+        // 5b. Registered courses + ALL open groups for KHHT courses in 1 call via hocphandadangky
+        const regByKey = new Map<string, Section>();
+        const openByKey = new Map<string, Section>();
+
+        try {
+          const regJson = await fetchDkmhJson(`${DKMH_API_BASE}/hocphandadangky`, accessToken, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          });
+          const parsedReg = parseHocPhanDaDangKyJson(regJson, regTerm);
+          for (const s of parsedReg.registered) {
+            regByKey.set(`${s.courseCode}__${s.groupCode}`, s);
+          }
+          for (const s of parsedReg.open) {
+            openByKey.set(`${s.courseCode}__${s.groupCode}`, s);
+          }
+        } catch {
+          // Will fallback to initcalendar below
+        }
+
+        await delay(120);
+
+        // 5c. Official fixed timetable across ALL weeks (including week 04/01/2027+) via initcalendar
+        try {
+          const calJson = await fetchDkmhJson(`${DKMH_API_BASE}/initcalendar`, accessToken, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dkmh_tu_dien_hoat_dong_dao_tao_ma: 'CQ' }),
+          });
+          for (const s of parseInitCalendarJson(calJson, regTerm)) {
+            const k = `${s.courseCode}__${s.groupCode}`;
+            const existing = regByKey.get(k);
+            if (!existing || existing.meetings.length === 0) {
+              regByKey.set(k, s);
+            }
+          }
+        } catch {
+          if (regByKey.size === 0) {
+            warnings.push({
+              step: 'timetable',
+              message: 'Không đọc được thời khóa biểu từ dkmhback.ctu.edu.vn.',
+            });
           }
         }
 
-        // If outside parsed window but probe returned open groups (e.g. extended adjustment window), fetch the rest too
-        if (!isRegistrationOpen && probedOpen && codesToQuery.length > 1) {
-          for (let i = 1; i < codesToQuery.length; i++) {
-            const code = codesToQuery[i]!;
+        // 5d. Fallback: if hocphandadangky had no open groups yet during registration, query danhmuchocphan
+        if (openByKey.size === 0 && isRegistrationOpen) {
+          const targetCodes = new Set<string>();
+          for (const s of regByKey.values()) {
+            if (s.credits > 0) targetCodes.add(s.courseCode);
+          }
+          for (const p of plan ?? []) {
+            if (p.academicYear === regTerm.academicYear && p.term === regTerm.term && p.credits > 0) {
+              targetCodes.add(p.courseCode);
+            }
+          }
+          for (const code of [...targetCodes].slice(0, 12)) {
             await delay(120);
             try {
               const url = `${DKMH_API_BASE}/sinhvien/danhmuchocphan?dkmh_tu_dien_nien_khoa_nam_hoc=${encodeURIComponent(
@@ -339,55 +337,71 @@ async function performReadOnlySync(): Promise<
               )}&dkmh_tu_dien_hoc_ky_ma=${encodeURIComponent(String(regTerm.term))}&dkmh_tu_dien_hoc_phan_ma=${encodeURIComponent(
                 code
               )}`;
-              const dmJson = await fetchJson(url);
-              collectedOpen.push(...parseDanhMucHocPhanJson(dmJson, regTerm));
+              const dmJson = await fetchDkmhJson(url, accessToken);
+              for (const s of parseDanhMucHocPhanJson(dmJson, regTerm)) {
+                openByKey.set(`${s.courseCode}__${s.groupCode}`, s);
+              }
             } catch {
-              // Skip individual failure
+              // Skip single-course error
             }
           }
         }
-      }
 
-      if (registeredSections.length > 0 || collectedOpen.length > 0) {
-        const regCredits = registeredSections.reduce((sum, s) => sum + s.credits, 0);
-        const mode: Registration['mode'] =
-          isRegistrationOpen && collectedOpen.length > 0 ? 'registration-open' : 'locked';
+        const registeredSections = [...regByKey.values()].sort(
+          (a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode)
+        );
+        const collectedOpen = [...openByKey.values()].sort(
+          (a, b) => a.courseCode.localeCompare(b.courseCode) || a.groupCode.localeCompare(b.groupCode)
+        );
 
-        registration = {
-          academicYear: regTerm.academicYear,
-          term: regTerm.term,
-          registeredCredits: regCredits,
-          limitCredits: 20,
-          mode,
-          ...(registrationWindow ? { registrationWindow } : {}),
-          sections: registeredSections,
-        };
-      }
+        if (registeredSections.length > 0 || collectedOpen.length > 0) {
+          const regCredits = registeredSections.reduce((sum, s) => sum + s.credits, 0);
+          // Open registration mode if either inside registration window OR multiple open groups exist per course
+          const hasMultipleOpenGroups = collectedOpen.length > registeredSections.length;
+          const mode: Registration['mode'] =
+            isRegistrationOpen || hasMultipleOpenGroups ? 'registration-open' : 'locked';
 
-      if (collectedOpen.length > 0) {
-        openSections = collectedOpen;
-      }
+          registration = {
+            academicYear: regTerm.academicYear,
+            term: regTerm.term,
+            registeredCredits: regCredits,
+            limitCredits: 20,
+            mode,
+            ...(registrationWindow ? { registrationWindow } : {}),
+            sections: registeredSections,
+          };
+        }
 
-      // 5d. Provisional tuition summary
-      await delay(120);
-      try {
-        const tuitionJson = await fetchJson(`${DKMH_API_BASE}/sinhvien/thongtinhocphitam`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        });
-        const parsedTuition = parseTuitionJson(tuitionJson, regTerm);
-        if (parsedTuition) {
-          tuition = parsedTuition;
+        if (collectedOpen.length > 0) {
+          openSections = collectedOpen;
+        }
+
+        // 5e. Provisional tuition summary
+        await delay(120);
+        try {
+          const tuitionJson = await fetchDkmhJson(
+            `${DKMH_API_BASE}/sinhvien/thongtinhocphitam`,
+            accessToken,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: '{}',
+            }
+          );
+          const parsedTuition = parseTuitionJson(tuitionJson, regTerm);
+          if (parsedTuition) {
+            tuition = parsedTuition;
+          }
+        } catch {
+          // Optional tuition summary
         }
       } catch {
-        // Optional tuition summary — ignore silently if unavailable
+        warnings.push({
+          step: 'timetable',
+          message:
+            'Không kết nối được cổng Đăng ký học phần (dkmhback). Hãy mở mục "Đăng ký học phần" trên CTU 1 lần rồi thử đồng bộ lại.',
+        });
       }
-    } catch {
-      warnings.push({
-        step: 'timetable',
-        message: 'Không kết nối được cổng Đăng ký học phần (dkmhfe/dkmhback). Mở mục Đăng ký học phần trên CTU một lần rồi thử đồng bộ lại.',
-      });
     }
   }
 
