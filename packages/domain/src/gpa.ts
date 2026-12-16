@@ -157,7 +157,7 @@ export function computeGpaReport(
         (config.gpaRules.includeConditionCoursesInTermGpa || !isCondition);
 
       const includedInCumulativeGpa =
-        hasGrade &&
+        passed &&
         e.credits > 0 &&
         !isPhysicalEd &&
         (config.gpaRules.includeConditionCoursesInCumulativeGpa || !isCondition);
@@ -221,6 +221,7 @@ export function computeGpaReport(
         totalEarnedCredits += entry.credits;
       }
       if (
+        entry.passed &&
         !entry.isPhysicalEd &&
         (config.gpaRules.includeConditionCoursesInCumulativeGpa || !entry.isCondition)
       ) {

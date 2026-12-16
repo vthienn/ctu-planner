@@ -121,6 +121,55 @@ describe('domain/gpa — CTU regression', () => {
     expect(sim.cumulativeGpa4).toBeGreaterThan(base.cumulativeGpa4);
   });
 
+  it('excludes F grades from cumulative GPA while keeping F in term GPA (matches CTU official 5-term transcript)', () => {
+    const termsWithF: TermResult[] = [
+      {
+        academicYear: 2024,
+        term: 2,
+        enrollments: [
+          { courseCode: 'KL001E', courseName: 'Pháp luật đại cương', credits: 2, groupCode: '01', isCondition: false, score10: 7.4, letter: 'B' },
+          { courseCode: 'KT052H', courseName: 'Xác suất thống kê', credits: 2, groupCode: '01', isCondition: false, score10: 6.1, letter: 'C' },
+          { courseCode: 'KT101H', courseName: 'Toán kinh tế', credits: 3, groupCode: '01', isCondition: false, score10: 2.5, letter: 'F' },
+          { courseCode: 'ML014', courseName: 'Triết học Mác - Lênin', credits: 3, groupCode: '01', isCondition: false, score10: 6.6, letter: 'C+' },
+          { courseCode: 'XH028', courseName: 'Xã hội học đại cương', credits: 2, groupCode: '01', isCondition: false, score10: 8.5, letter: 'B+' },
+        ],
+        official: { registeredCredits: 12, termGpa4: 2.04, earnedTermCredits: 9, cumulativeGpa4: 2.72, totalEarnedCredits: 9 },
+      },
+      {
+        academicYear: 2024,
+        term: 3,
+        enrollments: [
+          { courseCode: 'KT106H', courseName: 'Quản trị học', credits: 3, groupCode: '01', isCondition: false, score10: 5.0, letter: 'D+' },
+          { courseCode: 'KT119', courseName: 'Phương pháp tư duy', credits: 2, groupCode: '01', isCondition: false, score10: 8.6, letter: 'B+' },
+          { courseCode: 'QP010E', courseName: 'GDQP 1 (*)', credits: 2, groupCode: '01', isCondition: true, score10: 9.2, letter: 'A' },
+          { courseCode: 'QP011E', courseName: 'GDQP 2 (*)', credits: 2, groupCode: '01', isCondition: true, score10: 8.3, letter: 'B+' },
+          { courseCode: 'QP012', courseName: 'GDQP 3 (*)', credits: 2, groupCode: '01', isCondition: true, score10: 7.7, letter: 'B' },
+          { courseCode: 'QP013', courseName: 'GDQP 4 (*)', credits: 2, groupCode: '01', isCondition: true, score10: 8.4, letter: 'B+' },
+        ],
+        official: { registeredCredits: 13, termGpa4: 3.04, earnedTermCredits: 13, cumulativeGpa4: 2.57, totalEarnedCredits: 22 },
+      },
+      {
+        academicYear: 2025,
+        term: 1,
+        enrollments: [
+          { courseCode: 'KT103H', courseName: 'Kinh tế vi mô', credits: 3, groupCode: '01', isCondition: false, score10: 7.5, letter: 'B' },
+          { courseCode: 'KT107H', courseName: 'Marketing căn bản', credits: 3, groupCode: '01', isCondition: false, score10: 8.6, letter: 'B+' },
+          { courseCode: 'KT110H', courseName: 'Thống kê trong kinh doanh', credits: 3, groupCode: '01', isCondition: false, score10: 5.7, letter: 'C' },
+          { courseCode: 'ML016', courseName: 'Kinh tế chính trị Mác - Lênin', credits: 2, groupCode: '01', isCondition: false, score10: 9.0, letter: 'A' },
+          { courseCode: 'TC003', courseName: 'Taekwondo 1 (*)', credits: 1, groupCode: '01', isCondition: true, score10: 9.3, letter: 'A' },
+        ],
+        official: { registeredCredits: 12, termGpa4: 3.05, earnedTermCredits: 12, cumulativeGpa4: 2.78, totalEarnedCredits: 34 },
+      },
+    ];
+
+    const report = computeGpaReport(termsWithF);
+    expect(report.terms[0]!.termGpa4).toBe(2.04);
+    expect(report.terms[0]!.cumulativeGpa4).toBe(2.72);
+    expect(report.terms[1]!.cumulativeGpa4).toBe(2.57);
+    expect(report.terms[2]!.cumulativeGpa4).toBe(2.78);
+    expect(report.discrepancies).toHaveLength(0);
+  });
+
   it('flags discrepancy when official GPA diverges > 0.01', () => {
     const altered: TermResult[] = [
       {
