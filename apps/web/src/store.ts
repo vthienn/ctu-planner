@@ -172,6 +172,15 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       }
     }
 
+    // Purge any legacy auto-generated junk/demo reminders (r1/r2/r3, ctu-exam-*) so Nhắc lịch stays clean
+    const isJunkReminder = (id: string) =>
+      id.startsWith('ctu-exam-') || id === 'r1' || id === 'r2' || id === 'r3';
+    const junkIds = reminders.filter((r) => isJunkReminder(r.id)).map((r) => r.id);
+    const cleanReminders = reminders.filter((r) => !isJunkReminder(r.id));
+    if (junkIds.length > 0) {
+      await db.reminders.bulkDelete(junkIds);
+    }
+
     set({
       ready: true,
       theme,
@@ -187,7 +196,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       courseComponents: compMap,
       scenarios: finalScenarios,
       activeScenarioId: finalScenarios[0]?.id ?? null,
-      reminders,
+      reminders: cleanReminders,
     });
   },
 
@@ -273,48 +282,35 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       };
     }
 
-    // Sync default registered timetable scenario while preserving user's other saved scenarios
-    let scenarios = get().scenarios;
+    // Sync default registered timetable scenario; reset scenarios if switching to a different student
+    let scenarios = isSameStudent ? get().scenarios : [];
     const def = buildDefaultScenario(bundle);
     if (def) {
       const others = scenarios.filter((s) => s.id !== 'default-registered');
       scenarios = [def, ...others];
-      if (persist) await db.scenarios.put(def);
+      if (persist) {
+        if (!isSameStudent) await db.scenarios.clear();
+        await db.scenarios.put(def);
+      }
+    } else if (!isSameStudent && persist) {
+      await db.scenarios.clear();
     }
 
-    // Auto-upsert exam reminders from synced exams while preserving manual reminders
-    let reminders = get().reminders;
-    if (bundle.exams && bundle.exams.length > 0) {
-      const manualReminders = reminders.filter((r) => !r.id.startsWith('ctu-exam-'));
-      const examReminders: ReminderItem[] = bundle.exams.map((ex) => {
-        const noteParts: string[] = [];
-        if (ex.time) noteParts.push(`Giờ thi: ${ex.time}`);
-        if (ex.room) noteParts.push(`Phòng: ${ex.room}`);
-        if (ex.durationMinutes) noteParts.push(`${ex.durationMinutes} phút`);
-        if (ex.groupCode) noteParts.push(`Nhóm ${ex.groupCode}`);
-        return {
-          id: `ctu-exam-${ex.courseCode}-${ex.date}`,
-          title: `Thi ${ex.courseCode}${ex.courseName ? ` — ${ex.courseName}` : ''}`,
-          date: ex.date,
-          kind: 'exam',
-          note: noteParts.join(' · ') || 'Lịch thi đồng bộ từ CTU',
-        };
-      });
-      reminders = [...manualReminders, ...examReminders].sort((a, b) => a.date.localeCompare(b.date));
-      if (persist) {
-        const oldExamIds = get()
-          .reminders.filter((r) => r.id.startsWith('ctu-exam-'))
-          .map((r) => r.id);
-        if (oldExamIds.length > 0) await db.reminders.bulkDelete(oldExamIds);
-        await db.reminders.bulkPut(examReminders);
-      }
+    // Keep Nhắc lịch strictly manual & clean: never auto-inject demo/exam junk; clear when switching student
+    let reminders = isSameStudent
+      ? get().reminders.filter(
+          (r) => !r.id.startsWith('ctu-exam-') && r.id !== 'r1' && r.id !== 'r2' && r.id !== 'r3'
+        )
+      : [];
+    if (!isSameStudent && persist) {
+      await db.reminders.clear();
     }
 
     set({
       bundle,
       scenarios,
       reminders,
-      activeScenarioId: get().activeScenarioId ?? scenarios[0]?.id ?? null,
+      activeScenarioId: scenarios[0]?.id ?? null,
     });
     if (persist) {
       await db.bundles.put({ id: 'current', bundle });
@@ -323,16 +319,6 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
 
   loadDemoData: async () => {
     await get().setBundle(DEMO_SYNC_BUNDLE, true);
-    const existingReminders = get().reminders;
-    if (existingReminders.length === 0) {
-      const demoReminders: ReminderItem[] = [
-        { id: 'r1', title: 'Hạn đăng ký học phần HK2 2026–2027', date: '2027-01-05', kind: 'registration', note: 'Kiểm tra nhóm mở và trùng lịch trước 17:00' },
-        { id: 'r2', title: 'Bắt đầu học kỳ 2 năm học 2026–2027', date: '2027-01-04', kind: 'other', note: 'Tuần 1 (04/01/2027)' },
-        { id: 'r3', title: 'Hạn nộp học phí HK2 (dự kiến)', date: '2027-02-15', kind: 'tuition', note: 'Kiểm tra thông báo Phòng Tài chính' },
-      ];
-      for (const r of demoReminders) await db.reminders.put(r);
-      set({ reminders: demoReminders });
-    }
     set({ syncStatus: 'done', syncMessage: 'Đã nạp dữ liệu mẫu ẩn danh (KTPM K51)' });
   },
 
