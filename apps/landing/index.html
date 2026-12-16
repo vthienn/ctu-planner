@@ -75,7 +75,7 @@
 
             <div class="stage-grid">
               <!-- Widget 1: Mini What-If GPA -->
-              <div class="mini-widget">
+              <div class="mini-widget" id="hero-gpa-widget">
                 <div class="widget-head">
                   <span class="widget-title">Mô phỏng GPA</span>
                   <span class="widget-tag">Thang 4.00</span>
@@ -121,28 +121,28 @@
                 </div>
               </div>
 
-              <!-- Widget 2: Mini Pastel Timetable -->
+              <!-- Widget 2: Mini Pastel Timetable (Draggable + FLIP animation) -->
               <div class="mini-widget">
                 <div class="widget-head">
-                  <span class="widget-title">Thời khóa biểu</span>
+                  <span class="widget-title">Thời khóa biểu <span style="font-weight:500;font-size:11px;color:var(--ink-muted)">(kéo thả môn)</span></span>
                   <button type="button" class="tt-action-btn" id="hero-tt-btn">Đổi nhóm tự động</button>
                 </div>
 
                 <div class="mini-tt-grid" id="hero-tt-grid">
                   <div class="mini-tt-col" data-day="2">
                     <div class="mini-tt-day">T2</div>
-                    <div class="mini-block peach"><strong>CT108H</strong>T6–9 · 218/DI</div>
+                    <div class="mini-block peach" draggable="true" data-course="CT108H" data-periods="6,7,8,9"><strong>CT108H</strong>T6–9 · 218/DI</div>
                   </div>
                   <div class="mini-tt-col" data-day="3">
                     <div class="mini-tt-day">T3</div>
-                    <div class="mini-block lavender"><strong>CT104H</strong>T1–5 · LAB1</div>
+                    <div class="mini-block lavender" draggable="true" data-course="CT104H" data-periods="1,2,3,4,5"><strong>CT104H</strong>T1–5 · LAB1</div>
                   </div>
                   <div class="mini-tt-col" data-day="4">
                     <div class="mini-tt-day">T4</div>
                   </div>
                   <div class="mini-tt-col" data-day="5">
                     <div class="mini-tt-day">T5</div>
-                    <div class="mini-block emerald"><strong>CT101H</strong>T1–3 · 204/DI</div>
+                    <div class="mini-block emerald" draggable="true" data-course="CT101H" data-periods="1,2,3"><strong>CT101H</strong>T1–3 · 204/DI</div>
                   </div>
                 </div>
 
@@ -160,11 +160,11 @@
 
                 <div>
                   <div class="credit-nums tabular-nums">
-                    <span class="credit-big">52 <span class="gpa-max">/ 168 TC</span></span>
-                    <span class="credit-pct">31%</span>
+                    <span class="credit-big"><span id="hero-tc-num">0</span> <span class="gpa-max">/ 168 TC</span></span>
+                    <span class="credit-pct" id="hero-tc-pct">0%</span>
                   </div>
                   <div class="credit-bar" style="margin-top: 8px">
-                    <div class="credit-bar-fill"></div>
+                    <div class="credit-bar-fill" id="hero-tc-bar"></div>
                   </div>
                 </div>
 
@@ -657,27 +657,66 @@
         reveals.forEach((el) => el.classList.add('visible'));
       }
 
-      // 3. Hero Widget 1: Live What-If GPA
+      // 3. Hero Widget 1: Live Animated What-If GPA (smooth rAF count + badge pop + flash)
       const simState = { ct177: 3.5, ct191: 3.0 };
+      const gpaWidget = document.getElementById('hero-gpa-widget');
       const gpaEl = document.getElementById('hero-gpa');
       const rankEl = document.getElementById('hero-rank');
       const donutEl = document.getElementById('hero-donut');
       const CIRC = 2 * Math.PI * 25;
+      let displayedGpa = 0;
+      let gpaRaf = 0;
 
-      function updateHeroGpa() {
-        // Base: 25 TC with 79.5 weighted points -> with 3*3.5 + 1*3.0 = 13.5 => 93.0 / 29 = 3.21
-        const totalPts = 79.5 + simState.ct177 * 3 + simState.ct191 * 1;
-        const gpa = totalPts / 29;
-        if (gpaEl) gpaEl.textContent = gpa.toFixed(2);
+      function animateGpaTo(targetGpa, animateFlash) {
+        if (gpaRaf) cancelAnimationFrame(gpaRaf);
+        const startVal = displayedGpa;
+        const startTime = performance.now();
+        const dur = startVal === 0 ? 750 : 340;
+
         if (donutEl) {
-          donutEl.style.strokeDashoffset = String(CIRC * (1 - gpa / 4));
-          donutEl.style.stroke = gpa >= 3.28 ? '#15803d' : '#2563eb';
+          donutEl.style.strokeDashoffset = String(CIRC * (1 - targetGpa / 4));
+          donutEl.style.stroke = targetGpa >= 3.25 ? '#15803d' : '#2563eb';
         }
+
+        if (animateFlash && targetGpa > startVal + 0.005 && gpaWidget) {
+          gpaWidget.classList.add('flash-up');
+          setTimeout(() => gpaWidget.classList.remove('flash-up'), 420);
+        }
+
         if (rankEl) {
-          const isHigh = gpa >= 3.28;
-          rankEl.textContent = isHigh ? 'Giỏi (+0.07)' : 'Giỏi';
-          rankEl.classList.toggle('excellent', isHigh);
+          const delta = targetGpa - 3.2069;
+          const isUp = delta > 0.01;
+          const isDown = delta < -0.01;
+          rankEl.textContent = isUp
+            ? `Giỏi (+${delta.toFixed(2)})`
+            : isDown
+            ? `Giỏi (${delta.toFixed(2)})`
+            : 'Giỏi';
+          rankEl.classList.toggle('excellent', isUp);
+          if (animateFlash) {
+            rankEl.classList.add('pop');
+            setTimeout(() => rankEl.classList.remove('pop'), 240);
+          }
         }
+
+        function tick(now) {
+          const t = Math.min(1, (now - startTime) / dur);
+          const eased = 1 - Math.pow(1 - t, 3);
+          displayedGpa = startVal + (targetGpa - startVal) * eased;
+          if (gpaEl) gpaEl.textContent = displayedGpa.toFixed(2);
+          if (t < 1) {
+            gpaRaf = requestAnimationFrame(tick);
+          } else {
+            displayedGpa = targetGpa;
+            if (gpaEl) gpaEl.textContent = targetGpa.toFixed(2);
+          }
+        }
+        gpaRaf = requestAnimationFrame(tick);
+      }
+
+      function updateHeroGpa(animateFlash) {
+        const totalPts = 79.5 + simState.ct177 * 3 + simState.ct191 * 1;
+        animateGpaTo(totalPts / 29, animateFlash);
       }
 
       document.querySelectorAll('.grade-btns').forEach((group) => {
@@ -687,69 +726,169 @@
             group.querySelectorAll('.grade-btn').forEach((b) => b.classList.remove('active'));
             btn.classList.add('active');
             simState[course] = Number(btn.getAttribute('data-val'));
-            updateHeroGpa();
+            updateHeroGpa(true);
           });
         });
       });
-      updateHeroGpa();
+      setTimeout(() => updateHeroGpa(false), 180);
 
-      // 4. Hero Widget 2: Live Timetable Group Switcher
+      // 4. Hero Widget 2: Draggable Pastel Timetable + FLIP Smooth Slide Animation + Conflict Detection
       let ttOptimized = false;
       const ttBtn = document.getElementById('hero-tt-btn');
       const ttGrid = document.getElementById('hero-tt-grid');
       const ttStatus = document.getElementById('hero-tt-status');
+      let draggedBlock = null;
 
-      ttBtn?.addEventListener('click', () => {
-        ttOptimized = !ttOptimized;
+      function flipMove(mutator) {
+        if (!ttGrid) return;
+        const blocks = Array.from(ttGrid.querySelectorAll('.mini-block'));
+        const before = new Map(blocks.map((el) => [el, el.getBoundingClientRect()]));
+        mutator();
+        blocks.forEach((el) => {
+          const prev = before.get(el);
+          const next = el.getBoundingClientRect();
+          if (!prev) return;
+          const dx = prev.left - next.left;
+          const dy = prev.top - next.top;
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+            el.style.transition = 'none';
+            el.style.transform = `translate(${dx}px, ${dy}px)`;
+            el.getBoundingClientRect();
+            el.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.transform = '';
+          }
+        });
+        recomputeTimetableStatus();
+      }
+
+      function recomputeTimetableStatus() {
         if (!ttGrid || !ttStatus) return;
-        if (ttOptimized) {
-          ttGrid.innerHTML = `
-            <div class="mini-tt-col"><div class="mini-tt-day">T2</div>
-              <div class="mini-block lavender"><strong>CT104H</strong>T1–5 · LAB2</div>
-              <div class="mini-block peach"><strong>CT108H</strong>T6–9 · 218/DI</div>
-            </div>
-            <div class="mini-tt-col"><div class="mini-tt-day">T3</div></div>
-            <div class="mini-tt-col"><div class="mini-tt-day">T4</div></div>
-            <div class="mini-tt-col"><div class="mini-tt-day">T5</div>
-              <div class="mini-block emerald"><strong>CT101H</strong>T1–3 · 204/DI</div>
-            </div>`;
-          ttStatus.textContent = '✓ 0 trùng tiết · Gọn còn 2 ngày học · Nghỉ T3 & T4';
-          ttBtn.textContent = 'Quay lại lịch cũ';
+        const cols = Array.from(ttGrid.querySelectorAll('.mini-tt-col'));
+        let activeDays = 0;
+        let conflictNames = [];
+        ttGrid.querySelectorAll('.mini-block').forEach((b) => b.classList.remove('conflict'));
+
+        cols.forEach((col) => {
+          const items = Array.from(col.querySelectorAll('.mini-block'));
+          if (items.length > 0) activeDays++;
+          for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) {
+              const p1 = (items[i].getAttribute('data-periods') || '').split(',');
+              const p2 = (items[j].getAttribute('data-periods') || '').split(',');
+              if (p1.some((p) => p && p2.includes(p))) {
+                items[i].classList.add('conflict');
+                items[j].classList.add('conflict');
+                conflictNames.push(`${items[i].getAttribute('data-course')} & ${items[j].getAttribute('data-course')}`);
+              }
+            }
+          }
+        });
+
+        const freeDays = Math.max(0, 4 - activeDays);
+        if (conflictNames.length > 0) {
+          ttStatus.classList.add('conflict');
+          ttStatus.textContent = `⚠ Trùng tiết (${conflictNames[0]}) · Kéo môn sang ngày khác`;
         } else {
-          ttGrid.innerHTML = `
-            <div class="mini-tt-col"><div class="mini-tt-day">T2</div>
-              <div class="mini-block peach"><strong>CT108H</strong>T6–9 · 218/DI</div>
-            </div>
-            <div class="mini-tt-col"><div class="mini-tt-day">T3</div>
-              <div class="mini-block lavender"><strong>CT104H</strong>T1–5 · LAB1</div>
-            </div>
-            <div class="mini-tt-col"><div class="mini-tt-day">T4</div></div>
-            <div class="mini-tt-col"><div class="mini-tt-day">T5</div>
-              <div class="mini-block emerald"><strong>CT101H</strong>T1–3 · 204/DI</div>
-            </div>`;
-          ttStatus.textContent = '✓ 0 trùng tiết · 3 ngày học · 1 ngày trống';
-          ttBtn.textContent = 'Đổi nhóm tự động';
+          ttStatus.classList.remove('conflict');
+          ttStatus.textContent = `✓ 0 trùng tiết · ${activeDays} ngày học · ${freeDays} ngày trống`;
         }
+      }
+
+      ttGrid?.querySelectorAll('.mini-block').forEach((block) => {
+        block.addEventListener('dragstart', () => {
+          draggedBlock = block;
+          block.classList.add('dragging');
+        });
+        block.addEventListener('dragend', () => {
+          block.classList.remove('dragging');
+          draggedBlock = null;
+          ttGrid.querySelectorAll('.mini-tt-col').forEach((c) => c.classList.remove('drag-over'));
+        });
       });
 
-      // 5. Hero Widget 3: Live Credit Pace Slider
+      ttGrid?.querySelectorAll('.mini-tt-col').forEach((col) => {
+        col.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          col.classList.add('drag-over');
+        });
+        col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+        col.addEventListener('drop', (e) => {
+          e.preventDefault();
+          col.classList.remove('drag-over');
+          if (draggedBlock && draggedBlock.parentElement !== col) {
+            flipMove(() => col.appendChild(draggedBlock));
+          }
+        });
+      });
+
+      ttBtn?.addEventListener('click', () => {
+        if (!ttGrid) return;
+        ttOptimized = !ttOptimized;
+        const c104 = ttGrid.querySelector('[data-course="CT104H"]');
+        const c108 = ttGrid.querySelector('[data-course="CT108H"]');
+        const c101 = ttGrid.querySelector('[data-course="CT101H"]');
+        const col2 = ttGrid.querySelector('[data-day="2"]');
+        const col3 = ttGrid.querySelector('[data-day="3"]');
+        const col5 = ttGrid.querySelector('[data-day="5"]');
+        if (!c104 || !c108 || !c101 || !col2 || !col3 || !col5) return;
+
+        flipMove(() => {
+          if (ttOptimized) {
+            col2.appendChild(c104);
+            col2.appendChild(c108);
+            col5.appendChild(c101);
+            if (ttBtn) ttBtn.textContent = 'Quay lại lịch cũ';
+          } else {
+            col2.appendChild(c108);
+            col3.appendChild(c104);
+            col5.appendChild(c101);
+            if (ttBtn) ttBtn.textContent = 'Đổi nhóm tự động';
+          }
+        });
+      });
+
+      // 5. Hero Widget 3: Inertia Credit Bar + Live Pace Slider
       const paceSlider = document.getElementById('hero-pace-slider');
       const paceVal = document.getElementById('hero-pace-val');
       const gradTerm = document.getElementById('hero-grad-term');
+      const tcNumEl = document.getElementById('hero-tc-num');
+      const tcPctEl = document.getElementById('hero-tc-pct');
+      const tcBarEl = document.getElementById('hero-tc-bar');
 
-      function updatePace() {
+      setTimeout(() => {
+        if (tcBarEl) tcBarEl.style.width = '31%';
+        const start = performance.now();
+        function tickTc(now) {
+          const t = Math.min(1, (now - start) / 750);
+          const eased = 1 - Math.pow(1 - t, 3);
+          if (tcNumEl) tcNumEl.textContent = String(Math.round(52 * eased));
+          if (tcPctEl) tcPctEl.textContent = `${Math.round(31 * eased)}%`;
+          if (t < 1) requestAnimationFrame(tickTc);
+        }
+        requestAnimationFrame(tickTc);
+      }, 220);
+
+      let lastTermText = '';
+      function updatePace(animatePop) {
         const pace = Number(paceSlider?.value || 14);
         const remaining = 116;
         const termsLeft = Math.ceil(remaining / pace);
-        // Start from HK2 2026-2027 (index = 2026*3 + 1)
         const endIdx = 2026 * 3 + 1 + termsLeft - 1;
         const year = Math.floor(endIdx / 3);
         const term = (endIdx % 3) + 1;
+        const text = `HK${term} ${year}–${year + 1} (còn ${termsLeft} kỳ)`;
         if (paceVal) paceVal.textContent = `${pace} TC/kỳ`;
-        if (gradTerm) gradTerm.textContent = `HK${term} ${year}–${year + 1} (còn ${termsLeft} kỳ)`;
+        if (gradTerm) {
+          gradTerm.textContent = text;
+          if (animatePop && text !== lastTermText) {
+            gradTerm.classList.add('pop');
+            setTimeout(() => gradTerm.classList.remove('pop'), 220);
+          }
+          lastTermText = text;
+        }
       }
-      paceSlider?.addEventListener('input', updatePace);
-      updatePace();
+      paceSlider?.addEventListener('input', () => updatePace(true));
+      updatePace(false);
 
       // 6. Bento Interactive Tabs
       document.querySelectorAll('[data-bento-grade]').forEach((btn) => {
