@@ -143,6 +143,21 @@ export function OnboardingView({ onTriggerSync, onImportJsonClick }: OnboardingV
           Dùng dữ liệu mẫu ẩn danh (KTPM K51)
         </button>
 
+        <a
+          href={EDGE_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border px-4 text-[13.5px] font-medium transition-colors hover:bg-[var(--bg-raised)]"
+          style={{
+            backgroundColor: 'var(--bg-card)',
+            borderColor: 'var(--hairline-strong)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <Puzzle className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.7} />
+          Cài Sổ Điểm Sync
+        </a>
+
         <button
           type="button"
           onClick={onImportJsonClick}
