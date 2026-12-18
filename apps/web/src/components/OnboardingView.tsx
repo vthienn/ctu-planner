@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Upload,
 } from 'lucide-react';
-import { resolveActiveExtension } from '../extensionBridge';
+import { EDGE_STORE_URL, resolveActiveExtension } from '../extensionBridge';
 import { usePlannerStore } from '../store';
 
 interface OnboardingViewProps {
@@ -36,6 +36,10 @@ export function OnboardingView({ onTriggerSync, onImportJsonClick }: OnboardingV
         'Cài trực tiếp từ cửa hàng tiện ích (hoặc giải nén file .zip rồi bấm Load unpacked trong trang Extensions).',
         'Tiện ích chỉ đọc dữ liệu học vụ từ phiên đăng nhập sẵn có, không bao giờ hỏi hay lưu mật khẩu.',
       ],
+      link: {
+        href: EDGE_STORE_URL,
+        label: 'Cài trên Edge Add-ons',
+      },
       done: extDetected,
     },
     {

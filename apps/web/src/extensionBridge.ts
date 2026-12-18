@@ -26,6 +26,11 @@ declare global {
   }
 }
 
+export const EDGE_STORE_URL =
+  'https://microsoftedge.microsoft.com/addons/detail/meinpepnfmcmbhcccaghhgkningbpacb';
+
+const DEFAULT_PRODUCTION_EXTENSION_IDS = ['meinpepnfmcmbhcccaghhgkningbpacb'];
+
 /**
  * Parse comma-separated VITE_EXTENSION_IDS (supports Edge Add-ons + Chrome Web Store IDs in parallel).
  * If a manual dev override ID is provided, it is tried first.
@@ -40,7 +45,7 @@ export function getCandidateExtensionIds(manualOverrideId?: string): string[] {
   const ordered: string[] = [];
   const manual = (manualOverrideId ?? '').trim();
   if (manual) ordered.push(manual);
-  for (const id of fromEnv) {
+  for (const id of [...fromEnv, ...DEFAULT_PRODUCTION_EXTENSION_IDS]) {
     if (!ordered.includes(id)) ordered.push(id);
   }
   return ordered;
