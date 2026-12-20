@@ -23,3 +23,24 @@ export function parseNumberLoose(raw: string): number | undefined {
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : undefined;
 }
+
+/**
+ * Parses a 0–10 CTU score cell, filtering out negative/out-of-range DB sentinels
+ * (e.g. -1 for exempted/absent/ungraded examScore or 11/12 internal flags).
+ */
+export function parseScore10Loose(raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const n = parseNumberLoose(raw);
+  if (n === undefined || n < 0 || n > 10) return undefined;
+  return n;
+}
+
+/**
+ * Parses a non-negative integer credit count (rounds half-up & drops negatives).
+ */
+export function parseNonNegIntLoose(raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const n = parseNumberLoose(raw);
+  if (n === undefined || n < 0) return undefined;
+  return Math.round(n);
+}

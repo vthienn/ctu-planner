@@ -1,14 +1,35 @@
-import type { Enrollment, LetterGrade, OfficialSummary, TermNumber, TermResult } from '@ctu-planner/schema';
+import type {
+  Enrollment,
+  LetterGrade,
+  OfficialSummary,
+  SpecialGrade,
+  TermNumber,
+  TermResult,
+} from '@ctu-planner/schema';
 import { isConditionByName } from '@ctu-planner/regulations';
-import { cleanText, isLoginPageHtml, parseDocument, parseNumberLoose } from './dom.js';
+import {
+  cleanText,
+  isLoginPageHtml,
+  parseDocument,
+  parseNonNegIntLoose,
+  parseNumberLoose,
+  parseScore10Loose,
+} from './dom.js';
 
-export const GRADES_ADAPTER_VERSION = '1.0.0';
+export const GRADES_ADAPTER_VERSION = '1.0.1';
 
 const VALID_LETTERS = new Set<LetterGrade>(['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']);
+const VALID_SPECIAL = new Set<SpecialGrade>(['M', 'I', 'W']);
 
 function asLetter(raw: string): LetterGrade | undefined {
   const up = cleanText(raw).toUpperCase() as LetterGrade;
   return VALID_LETTERS.has(up) ? up : undefined;
+}
+
+function asSpecialGrade(raw: string): SpecialGrade | undefined {
+  const up = cleanText(raw).toUpperCase();
+  if (up === 'BL') return 'M';
+  return VALID_SPECIAL.has(up as SpecialGrade) ? (up as SpecialGrade) : undefined;
 }
 
 export function parseGradesTermHtml(html: string): TermResult {
@@ -40,13 +61,14 @@ export function parseGradesTermHtml(html: string): TermResult {
     const cells = Array.from(tr.querySelectorAll('td')).map((td) => cleanText(td.textContent));
     // Data row: Stt | Mã HP | Tên HP | Điều kiện | Nhóm | Tín chỉ | Điểm chữ | Điểm số | Tích lũy
     if (cells.length >= 9 && /^\d+$/.test(cells[0]!)) {
-      const courseCode = cells[1]!;
-      const courseName = cells[2]!;
+      const courseCode = cells[1]!.toUpperCase();
+      const courseName = cells[2]! || courseCode;
       const condCell = cells[3]!.toLowerCase();
       const groupCode = cells[4]!;
-      const credits = parseNumberLoose(cells[5]!);
+      const credits = parseNonNegIntLoose(cells[5]);
       const letter = asLetter(cells[6]!);
-      const score10 = parseNumberLoose(cells[7]!);
+      const specialGrade = !letter ? asSpecialGrade(cells[6]!) : undefined;
+      const score10 = parseScore10Loose(cells[7]);
       const counted = cells[8]!.includes('*') ? true : undefined;
 
       if (!courseCode || credits === undefined) continue;
@@ -57,6 +79,7 @@ export function parseGradesTermHtml(html: string): TermResult {
         groupCode,
         isCondition: condCell === 'x' || isConditionByName(courseName),
         ...(letter ? { letter } : {}),
+        ...(specialGrade ? { specialGrade } : {}),
         ...(score10 !== undefined ? { score10 } : {}),
         ...(counted ? { counted } : {}),
         source: 'term-page',
@@ -69,12 +92,20 @@ export function parseGradesTermHtml(html: string): TermResult {
       const label = cells[i]!.toLowerCase();
       const val = parseNumberLoose(cells[i + 1]!);
       if (val === undefined) continue;
-      if (label.includes('tổng số tín chỉ đăng ký')) registeredCredits = val;
-      else if (label.includes('điểm trung bình học kỳ') || label.includes('điểm trung bình học kì') || label.includes('điểm trung bình chung học kỳ') || label.includes('điểm trung bình học kỳ')) termGpa4 = val;
-      else if (label.includes('tổng số tín chỉ tích lũy học kỳ')) earnedTermCredits = val;
-      else if (label.includes('điểm trung bình tích lũy')) cumulativeGpa4 = val;
-      else if (label === 'tổng số tín chỉ tích lũy') totalEarnedCredits = val;
-      else if (label.includes('điểm rèn luyện')) trainingScore = val;
+      if (label.includes('tổng số tín chỉ đăng ký') && val >= 0) registeredCredits = Math.round(val);
+      else if (
+        (label.includes('điểm trung bình học kỳ') ||
+          label.includes('điểm trung bình học kì') ||
+          label.includes('điểm trung bình chung học kỳ')) &&
+        val <= 4
+      )
+        termGpa4 = Math.max(0, val);
+      else if (label.includes('tổng số tín chỉ tích lũy học kỳ') && val >= 0)
+        earnedTermCredits = Math.round(val);
+      else if (label.includes('điểm trung bình tích lũy') && val <= 4)
+        cumulativeGpa4 = Math.max(0, val);
+      else if (label === 'tổng số tín chỉ tích lũy' && val >= 0) totalEarnedCredits = Math.round(val);
+      else if (label.includes('điểm rèn luyện') && val >= 0 && val <= 100) trainingScore = val;
     }
     // Also handle weird Đ character (U+00D0 vs U+0110)
     const rowNorm = cleanText(tr.textContent).replace(/\u00d0/g, 'Đ');
@@ -83,9 +114,9 @@ export function parseGradesTermHtml(html: string): TermResult {
         const l = cells[i]!.replace(/\u00d0/g, 'Đ').toLowerCase();
         const v = parseNumberLoose(cells[i + 1]!);
         if (v === undefined) continue;
-        if (l.includes('điểm trung bình học kỳ')) termGpa4 = v;
-        if (l.includes('điểm trung bình tích lũy')) cumulativeGpa4 = v;
-        if (l.includes('điểm rèn luyện')) trainingScore = v;
+        if (l.includes('điểm trung bình học kỳ') && v <= 4) termGpa4 = Math.max(0, v);
+        if (l.includes('điểm trung bình tích lũy') && v <= 4) cumulativeGpa4 = Math.max(0, v);
+        if (l.includes('điểm rèn luyện') && v >= 0 && v <= 100) trainingScore = v;
       }
     }
   }

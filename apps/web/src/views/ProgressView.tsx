@@ -87,11 +87,12 @@ export function ProgressView() {
     for (const t of bundle?.terms ?? []) {
       for (const e of t.enrollments) {
         if (!isPhysicalEducation(e.courseCode)) continue;
-        if (!e.courseName && !e.letter) continue;
+        const effectiveLetter = e.letter ?? (e.specialGrade === 'M' ? 'M' : undefined);
+        if (!e.courseName && !effectiveLetter) continue;
         takenPe.set(e.courseCode, {
           courseCode: e.courseCode,
           courseName: e.courseName,
-          letter: e.letter,
+          letter: effectiveLetter,
         });
       }
     }

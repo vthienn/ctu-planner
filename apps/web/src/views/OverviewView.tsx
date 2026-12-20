@@ -268,7 +268,10 @@ export function OverviewView() {
   }));
 
   const ungradedCount = (bundle?.terms ?? []).reduce(
-    (sum, t) => sum + t.enrollments.filter((e) => e.credits > 0 && !e.letter).length,
+    (sum, t) =>
+      sum +
+      t.enrollments.filter((e) => e.credits > 0 && !e.letter && e.specialGrade !== 'M' && e.specialGrade !== 'W')
+        .length,
     0
   );
   const trainingTerms = gpa.terms.filter((t) => t.official?.trainingScore !== undefined);

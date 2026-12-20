@@ -478,7 +478,7 @@ export function parseTuitionJson(json: unknown, termRef?: TermRef): TuitionSumma
     const amount = String(r.thanh_tien ?? '').trim();
     if (/tổng số tín chỉ/i.test(label)) {
       const tc = Number(r.tin_chi_hoc_phi ?? amount);
-      if (Number.isFinite(tc)) summary.totalCredits = tc;
+      if (Number.isFinite(tc) && tc >= 0) summary.totalCredits = tc;
     } else if (/tổng cộng đã đóng/i.test(label)) {
       if (amount) summary.paidAmountText = amount;
     } else if (/tổng cộng/i.test(label)) {

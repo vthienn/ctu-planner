@@ -74,7 +74,12 @@ function getCompletedOrActiveCodes(terms: TermResult[]): Set<string> {
   for (const t of [...terms].sort(compareTermRef)) {
     for (const e of t.enrollments) {
       if (e.credits === 0) continue;
-      if (!e.letter) {
+      if (e.specialGrade === 'M') {
+        done.add(e.courseCode);
+        inProgress.delete(e.courseCode);
+      } else if (e.specialGrade === 'W') {
+        inProgress.delete(e.courseCode);
+      } else if (!e.letter) {
         inProgress.add(e.courseCode);
       } else if (e.letter === 'F') {
         done.delete(e.courseCode);

@@ -1,8 +1,8 @@
 import type { PlanEntry, TermNumber } from '@ctu-planner/schema';
 import { isConditionByName } from '@ctu-planner/regulations';
-import { cleanText, isLoginPageHtml, parseDocument, parseNumberLoose } from './dom.js';
+import { cleanText, isLoginPageHtml, parseDocument, parseNonNegIntLoose } from './dom.js';
 
-export const PLAN_ADAPTER_VERSION = '1.0.0';
+export const PLAN_ADAPTER_VERSION = '1.0.1';
 
 export function parsePlanHtml(html: string): PlanEntry[] {
   if (isLoginPageHtml(html)) {
@@ -18,9 +18,9 @@ export function parsePlanHtml(html: string): PlanEntry[] {
     const stt = Number(cells[0]);
     if (!Number.isInteger(stt) || stt <= 0) continue;
 
-    const courseCode = cells[1]!;
+    const courseCode = cells[1]!.toUpperCase();
     const courseName = cells[2]!;
-    const credits = parseNumberLoose(cells[3]!);
+    const credits = parseNonNegIntLoose(cells[3]);
     const yearMatch = cells[4]!.match(/(\d{4})\s*-\s*(\d{4})/);
     const termNum = Number(cells[5]);
 

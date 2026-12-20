@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { parseSyncBundle } from '@ctu-planner/schema';
 import { computeGpaReport } from '@ctu-planner/domain';
 import {
   parseGradesTermHtml,
@@ -117,5 +118,67 @@ describe('@ctu-planner/adapters — contract tests on anonymized CTU fixtures', 
     expect(ct104.meetings).toHaveLength(2);
     expect(ct104.meetings[0]!.periods).toEqual([1, 2, 3]);
     expect(ct104.meetings[1]!.periods).toEqual([4, 5]);
+  });
+
+  it('sanitizes negative/sentinel examScore (-1), trainingScore (-1), and handles M/I/W special grades without failing SyncBundle validation', () => {
+    const padding = ' '.repeat(1100);
+    const html = `<html><body>
+      <div>Mẫu In D5050A0 ${padding}</div>
+      <table>
+        <tr><td colspan="9">Mã Số: B2509999 Ngành Công nghệ thông tin Học Kỳ 1</td></tr>
+        <tr><td colspan="9">Học Kỳ 1 - Năm Học 25-26 (DI25V7A1)</td></tr>
+        <tr>
+          <td>FL010H</td><td>Anh văn căn bản 1 (*)</td><td>M01</td><td>4</td>
+          <td>-1</td><td>-1</td><td>11.0</td><td>M</td><td>*</td>
+        </tr>
+        <tr>
+          <td>CT101H</td><td>Lập trình căn bản A</td><td>01</td><td>4</td>
+          <td>-1</td><td></td><td>8.5</td><td>B+</td><td>*</td>
+        </tr>
+        <tr>
+          <td>CT172H</td><td>Toán rời rạc</td><td>02</td><td>4</td>
+          <td>-1</td><td></td><td>-1</td><td>W</td><td></td>
+        </tr>
+        <tr>
+          <td>Tổng số tín chỉ đăng ký</td><td>8</td>
+          <td>Điểm T.bình chung học kỳ</td><td>3.50</td>
+        </tr>
+        <tr>
+          <td>Tổng số tín chỉ tích lũy học kỳ</td><td>8</td>
+          <td>Điểm T.bình chung tích lũy</td><td>3.50</td>
+        </tr>
+        <tr>
+          <td>Tổng số tín chỉ tích lũy</td><td>8</td>
+          <td>Điểm Rèn Luyện -1</td><td></td>
+        </tr>
+      </table>
+    </body></html>`;
+
+    const parsed = parseTranscriptHtml(html);
+    expect(parsed.terms).toHaveLength(1);
+    const t = parsed.terms[0]!;
+    expect(t.enrollments[0]!.examScore).toBeUndefined();
+    expect(t.enrollments[0]!.resitScore).toBeUndefined();
+    expect(t.enrollments[0]!.score10).toBeUndefined();
+    expect(t.enrollments[0]!.specialGrade).toBe('M');
+    expect(t.enrollments[1]!.examScore).toBeUndefined();
+    expect(t.enrollments[1]!.score10).toBe(8.5);
+    expect(t.enrollments[1]!.letter).toBe('B+');
+    expect(t.enrollments[2]!.specialGrade).toBe('W');
+    expect(t.official?.trainingScore).toBeUndefined();
+
+    const bundleCheck = parseSyncBundle({
+      schemaVersion: '1.0',
+      source: 'ctu-sync',
+      adapterVersions: { transcript: '1.0.1' },
+      fetchedAt: new Date().toISOString(),
+      terms: parsed.terms,
+    });
+    expect(bundleCheck.ok).toBe(true);
+
+    const gpa = computeGpaReport(parsed.terms);
+    expect(gpa.cumulativeGpa4).toBe(3.5);
+    expect(gpa.totalEarnedCredits).toBe(8);
+    expect(gpa.discrepancies).toHaveLength(0);
   });
 });

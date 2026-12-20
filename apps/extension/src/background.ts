@@ -35,7 +35,7 @@ import {
 declare const __EXT_ALLOWED_ORIGINS__: string[];
 declare const __EXT_WEB_APP_URL__: string;
 
-const EXT_VERSION = '0.2.1';
+const EXT_VERSION = '0.2.2';
 const WEB_APP_DEFAULT_URL = __EXT_WEB_APP_URL__;
 const CTU_BASE = 'https://dkmh.ctu.edu.vn/htql/sinhvien';
 const CTU_SV_BASE = 'https://dkmh.ctu.edu.vn/htql/sv/sinhvien';

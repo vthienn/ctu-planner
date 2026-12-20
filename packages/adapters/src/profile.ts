@@ -39,12 +39,13 @@ export function parseProfileHtml(html: string): Student {
         }
         continue;
       }
-      if (label === 'Mã SV' && !studentId) studentId = value;
-      else if (label === 'Họ tên' && !fullName) fullName = value;
-      else if (label === 'Lớp' && !classCode) classCode = value;
-      else if (label === 'Ngành học' && !major) major = value;
-      else if (label === 'Khóa học' && !cohort) cohort = value;
-      else if (label === 'Khoa' && !faculty) faculty = value;
+      if ((label === 'Mã SV' || label === 'Mã số SV' || label === 'MSSV') && !studentId) studentId = value;
+      else if ((label === 'Họ tên' || label === 'Họ và tên') && !fullName) fullName = value;
+      else if ((label === 'Lớp' || label === 'Mã lớp') && !classCode) classCode = value;
+      else if ((label === 'Ngành học' || label === 'Chuyên ngành' || label === 'Ngành') && !major) major = value;
+      else if ((label === 'Khóa học' || label === 'Khóa') && !cohort) cohort = value;
+      else if ((label === 'Khoa' || label === 'Trường' || label === 'Khoa/Trường' || label === 'Đơn vị') && !faculty)
+        faculty = value;
     }
   }
 
@@ -56,10 +57,10 @@ export function parseProfileHtml(html: string): Student {
   return {
     studentId,
     fullName,
-    classCode,
-    major,
-    cohort,
-    faculty,
+    classCode: classCode || '—',
+    major: major || '—',
+    cohort: cohort || '—',
+    faculty: faculty || '—',
     ...(advisorName ? { advisorName } : {}),
   };
 }

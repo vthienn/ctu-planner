@@ -3,6 +3,7 @@ import {
   termKey,
   type Enrollment,
   type LetterGrade,
+  type SpecialGrade,
   type TermResult,
 } from '@ctu-planner/schema';
 import {
@@ -30,6 +31,7 @@ export interface CourseGpaItem {
   isCondition: boolean;
   isPhysicalEd: boolean;
   letter?: LetterGrade;
+  specialGrade?: SpecialGrade;
   score10?: number;
   gpa4?: number;
   isSimulated: boolean;
@@ -84,6 +86,9 @@ function resolveEnrollmentGrade(
   if (e.letter) {
     return { letter: e.letter, score10: e.score10, isSimulated: false };
   }
+  if (e.specialGrade === 'M' || e.specialGrade === 'W') {
+    return { isSimulated: false };
+  }
   if (typeof e.score10 === 'number') {
     return { letter: score10ToLetter(e.score10, config), score10: e.score10, isSimulated: false };
   }
@@ -117,7 +122,8 @@ export function computeGpaReport(
       courseCode: string;
       credits: number;
       gpa4: number;
-      letter: LetterGrade;
+      letter?: LetterGrade;
+      isExempted: boolean;
       isCondition: boolean;
       isPhysicalEd: boolean;
       passed: boolean;
@@ -143,10 +149,11 @@ export function computeGpaReport(
       if (resolved.isSimulated) simulatedCount++;
 
       const hasGrade = resolved.letter !== undefined;
+      const isExempted = !hasGrade && e.specialGrade === 'M';
       const gpa4 = hasGrade ? letterToGpa4(resolved.letter!, config) : undefined;
-      const passed = hasGrade && resolved.letter !== 'F';
+      const passed = isExempted || (hasGrade && resolved.letter !== 'F');
 
-      if (e.credits > 0) {
+      if (e.credits > 0 && e.specialGrade !== 'W') {
         registeredCredits += e.credits;
       }
 
@@ -157,6 +164,7 @@ export function computeGpaReport(
         (config.gpaRules.includeConditionCoursesInTermGpa || !isCondition);
 
       const includedInCumulativeGpa =
+        hasGrade &&
         passed &&
         e.credits > 0 &&
         !isPhysicalEd &&
@@ -171,18 +179,23 @@ export function computeGpaReport(
         earnedTermCredits += e.credits;
       }
 
-      if (hasGrade && e.credits > 0) {
+      if ((hasGrade || isExempted) && e.credits > 0) {
         const existing = cumulativeByCourse.get(e.courseCode);
         const candidate = {
           courseCode: e.courseCode,
           credits: e.credits,
-          gpa4: gpa4!,
-          letter: resolved.letter!,
+          gpa4: gpa4 ?? 0,
+          letter: resolved.letter,
+          isExempted,
           isCondition,
           isPhysicalEd,
           passed,
         };
         if (!existing) {
+          cumulativeByCourse.set(e.courseCode, candidate);
+        } else if (isExempted && !existing.passed) {
+          cumulativeByCourse.set(e.courseCode, candidate);
+        } else if (!isExempted && existing.isExempted) {
           cumulativeByCourse.set(e.courseCode, candidate);
         } else if (config.gpaRules.retakePolicy === 'highest') {
           if (candidate.gpa4 >= existing.gpa4) {
@@ -201,6 +214,7 @@ export function computeGpaReport(
         isCondition,
         isPhysicalEd,
         letter: resolved.letter,
+        specialGrade: e.specialGrade,
         score10: resolved.score10,
         gpa4,
         isSimulated: resolved.isSimulated,
@@ -222,6 +236,7 @@ export function computeGpaReport(
       }
       if (
         entry.passed &&
+        !entry.isExempted &&
         !entry.isPhysicalEd &&
         (config.gpaRules.includeConditionCoursesInCumulativeGpa || !entry.isCondition)
       ) {
@@ -232,7 +247,9 @@ export function computeGpaReport(
     const cumulativeGpa4 = cumGpaCredits > 0 ? roundHalfUp2(cumWeightedSum / cumGpaCredits) : 0;
 
     const isOfficialFinalized = term.official !== undefined;
-    const hasUngraded = items.some((i) => i.credits > 0 && i.letter === undefined);
+    const hasUngraded = items.some(
+      (i) => i.credits > 0 && i.letter === undefined && i.specialGrade !== 'M' && i.specialGrade !== 'W'
+    );
     const isProvisional = !isOfficialFinalized || hasUngraded || items.some((i) => i.isSimulated);
 
     const discrepancies: DiscrepancyWarning[] = [];

@@ -1,14 +1,35 @@
-import type { Enrollment, LetterGrade, OfficialSummary, TermNumber, TermResult } from '@ctu-planner/schema';
+import type {
+  Enrollment,
+  LetterGrade,
+  OfficialSummary,
+  SpecialGrade,
+  TermNumber,
+  TermResult,
+} from '@ctu-planner/schema';
 import { isConditionByName } from '@ctu-planner/regulations';
-import { cleanText, isLoginPageHtml, parseDocument, parseNumberLoose } from './dom.js';
+import {
+  cleanText,
+  isLoginPageHtml,
+  parseDocument,
+  parseNonNegIntLoose,
+  parseNumberLoose,
+  parseScore10Loose,
+} from './dom.js';
 
-export const TRANSCRIPT_ADAPTER_VERSION = '1.0.0';
+export const TRANSCRIPT_ADAPTER_VERSION = '1.0.1';
 
 const VALID_LETTERS = new Set<LetterGrade>(['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']);
+const VALID_SPECIAL = new Set<SpecialGrade>(['M', 'I', 'W']);
 
 function asLetter(raw: string): LetterGrade | undefined {
   const up = cleanText(raw).toUpperCase() as LetterGrade;
   return VALID_LETTERS.has(up) ? up : undefined;
+}
+
+function asSpecialGrade(raw: string): SpecialGrade | undefined {
+  const up = cleanText(raw).toUpperCase();
+  if (up === 'BL') return 'M';
+  return VALID_SPECIAL.has(up as SpecialGrade) ? (up as SpecialGrade) : undefined;
 }
 
 export interface TranscriptParseResult {
@@ -160,23 +181,25 @@ export function parseTranscriptHtml(html: string): TranscriptParseResult {
       for (let i = 0; i < cells.length; i++) {
         const c = cells[i]!.toLowerCase();
         const nextVal = i + 1 < cells.length ? parseNumberLoose(cells[i + 1]!) : undefined;
-        if (c.includes('tổng số tín chỉ đăng ký') && nextVal !== undefined) {
-          currentTerm.summary.registeredCredits = nextVal;
-        } else if (c.includes('tổng số tín chỉ tích lũy học kỳ') && nextVal !== undefined) {
-          currentTerm.summary.earnedTermCredits = nextVal;
-        } else if (c === 'tổng số tín chỉ tích lũy' && nextVal !== undefined) {
-          currentTerm.summary.totalEarnedCredits = nextVal;
-        } else if (c.includes('điểm t.bình chung học kỳ') && nextVal !== undefined) {
-          currentTerm.summary.termGpa4 = nextVal;
-        } else if (c.includes('điểm t.bình chung tích lũy') && nextVal !== undefined) {
-          currentTerm.summary.cumulativeGpa4 = nextVal;
+        if (c.includes('tổng số tín chỉ đăng ký') && nextVal !== undefined && nextVal >= 0) {
+          currentTerm.summary.registeredCredits = Math.round(nextVal);
+        } else if (c.includes('tổng số tín chỉ tích lũy học kỳ') && nextVal !== undefined && nextVal >= 0) {
+          currentTerm.summary.earnedTermCredits = Math.round(nextVal);
+        } else if (c === 'tổng số tín chỉ tích lũy' && nextVal !== undefined && nextVal >= 0) {
+          currentTerm.summary.totalEarnedCredits = Math.round(nextVal);
+        } else if (c.includes('điểm t.bình chung học kỳ') && nextVal !== undefined && nextVal <= 4) {
+          currentTerm.summary.termGpa4 = Math.max(0, nextVal);
+        } else if (c.includes('điểm t.bình chung tích lũy') && nextVal !== undefined && nextVal <= 4) {
+          currentTerm.summary.cumulativeGpa4 = Math.max(0, nextVal);
         } else if (c.includes('điểm rèn luyện')) {
           // Could be "Điểm Rèn Luyện 85" in same cell, or next cell
-          const inlineMatch = cells[i]!.match(/(\d+(?:\.\d+)?)/);
+          const inlineMatch = cells[i]!.match(/(-?\d+(?:\.\d+)?)/);
           const score = inlineMatch ? Number(inlineMatch[1]) : nextVal;
-          if (score !== undefined) currentTerm.summary.trainingScore = score;
+          if (score !== undefined && score >= 0 && score <= 100) {
+            currentTerm.summary.trainingScore = score;
+          }
           // Training label (e.g. "Tốt", "Xuất sắc") in adjacent non-numeric cell
-          const candidateLabel = cells[i + 1] && !/^\d/.test(cells[i + 1]!) ? cells[i + 1] : cells[i + 2];
+          const candidateLabel = cells[i + 1] && !/^-?\d/.test(cells[i + 1]!) ? cells[i + 1] : cells[i + 2];
           if (candidateLabel && /^[A-Za-zÀ-ỹ\s]+$/.test(candidateLabel)) {
             currentTerm.summary.trainingLabel = candidateLabel;
           }
@@ -186,17 +209,18 @@ export function parseTranscriptHtml(html: string): TranscriptParseResult {
     }
 
     // Course row: Mã HP | Tên Học Phần | Nhóm | TC | Thi | L2 | T.Hợp | Q/Đổi | *
-    if (cells.length >= 4 && /^[A-Z]{2,}[0-9A-Z]*$/.test(cells[0]!)) {
-      const courseCode = cells[0]!;
-      const courseName = cells[1]!;
+    if (cells.length >= 4 && /^[A-Z]{2,}[0-9A-Z_-]*$/i.test(cells[0]!)) {
+      const courseCode = cells[0]!.toUpperCase();
+      const courseName = cells[1]! || courseCode;
       const groupCode = cells[2] ?? '';
-      const credits = parseNumberLoose(cells[3]!);
+      const credits = parseNonNegIntLoose(cells[3]);
       if (credits === undefined) continue;
 
-      const examScore = cells[4] ? parseNumberLoose(cells[4]) : undefined;
-      const resitScore = cells[5] ? parseNumberLoose(cells[5]) : undefined;
-      const score10 = cells[6] ? parseNumberLoose(cells[6]) : undefined;
+      const examScore = parseScore10Loose(cells[4]);
+      const resitScore = parseScore10Loose(cells[5]);
+      const score10 = parseScore10Loose(cells[6]);
       const letter = cells[7] ? asLetter(cells[7]) : undefined;
+      const specialGrade = !letter && cells[7] ? asSpecialGrade(cells[7]) : undefined;
       const star = cells[8]?.includes('*') ? true : undefined;
 
       currentTerm.enrollments.push({
@@ -209,6 +233,7 @@ export function parseTranscriptHtml(html: string): TranscriptParseResult {
         ...(resitScore !== undefined ? { resitScore } : {}),
         ...(score10 !== undefined ? { score10 } : {}),
         ...(letter ? { letter } : {}),
+        ...(specialGrade ? { specialGrade } : {}),
         ...(star ? { inProgram: true } : {}),
         source: 'transcript',
       });

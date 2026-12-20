@@ -37,7 +37,13 @@ export function buildRoadmap(params: {
   for (const t of [...terms].sort(compareTermRef)) {
     for (const e of t.enrollments) {
       if (e.credits === 0) continue;
-      if (!e.letter) {
+      if (e.specialGrade === 'M') {
+        passed.add(e.courseCode);
+        failed.delete(e.courseCode);
+        inProgress.delete(e.courseCode);
+      } else if (e.specialGrade === 'W') {
+        inProgress.delete(e.courseCode);
+      } else if (!e.letter) {
         inProgress.add(e.courseCode);
       } else if (e.letter === 'F') {
         failed.set(e.courseCode, { courseName: e.courseName, credits: e.credits });

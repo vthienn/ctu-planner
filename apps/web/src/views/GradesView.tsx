@@ -137,7 +137,7 @@ export function GradesView() {
     const out: Array<{ courseCode: string; courseName: string; credits: number }> = [];
     for (const t of bundle?.terms ?? []) {
       for (const e of t.enrollments) {
-        if (e.credits > 0 && !e.letter && !e.isCondition) {
+        if (e.credits > 0 && !e.letter && e.specialGrade !== 'M' && e.specialGrade !== 'W' && !e.isCondition) {
           out.push({ courseCode: e.courseCode, courseName: e.courseName, credits: e.credits });
         }
       }
@@ -385,7 +385,11 @@ export function GradesView() {
                       <tbody>
                         {term.items.map((item) => {
                           const key = `${term.termKey}:${item.courseCode}`;
-                          const canSimulate = item.credits > 0 && (!item.letter || item.isSimulated);
+                          const canSimulate =
+                            item.credits > 0 &&
+                            (!item.letter || item.isSimulated) &&
+                            item.specialGrade !== 'M' &&
+                            item.specialGrade !== 'W';
                           const simVal = whatIf[key];
                           const gradeStyle = getGradeBadgeStyle(item.letter);
 
@@ -474,6 +478,24 @@ export function GradesView() {
                                     style={{ backgroundColor: gradeStyle.bg, color: gradeStyle.color }}
                                   >
                                     {item.letter}
+                                  </span>
+                                ) : item.specialGrade ? (
+                                  <span
+                                    className="tabular-nums inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
+                                    style={
+                                      item.specialGrade === 'M'
+                                        ? { backgroundColor: 'var(--success-soft)', color: 'var(--success)' }
+                                        : { backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }
+                                    }
+                                    title={
+                                      item.specialGrade === 'M'
+                                        ? 'Miễn học phần'
+                                        : item.specialGrade === 'I'
+                                        ? 'Hoãn thi'
+                                        : 'Rút học phần'
+                                    }
+                                  >
+                                    {item.specialGrade}
                                   </span>
                                 ) : (
                                   <span className="text-[var(--text-muted)]">--</span>

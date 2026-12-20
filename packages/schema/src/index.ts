@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const LetterGradeSchema = z.enum(['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']);
 export type LetterGrade = z.infer<typeof LetterGradeSchema>;
 
+export const SpecialGradeSchema = z.enum(['M', 'I', 'W']);
+export type SpecialGrade = z.infer<typeof SpecialGradeSchema>;
+
 export const TermNumberSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type TermNumber = z.infer<typeof TermNumberSchema>;
 
@@ -15,11 +18,11 @@ export type TermRef = z.infer<typeof TermRefSchema>;
 export const StudentSchema = z.object({
   studentId: z.string().min(1),
   fullName: z.string().min(1),
-  classCode: z.string().min(1),
-  major: z.string().min(1),
+  classCode: z.string(),
+  major: z.string(),
   programName: z.string().optional(),
-  cohort: z.string().min(1),
-  faculty: z.string().min(1),
+  cohort: z.string(),
+  faculty: z.string(),
   advisorName: z.string().optional(),
 });
 export type Student = z.infer<typeof StudentSchema>;
@@ -50,6 +53,7 @@ export const EnrollmentSchema = z.object({
   groupCode: z.string(),
   isCondition: z.boolean(),
   letter: LetterGradeSchema.optional(),
+  specialGrade: SpecialGradeSchema.optional(),
   examScore: z.number().min(0).max(10).optional(),
   resitScore: z.number().min(0).max(10).optional(),
   score10: z.number().min(0).max(10).optional(),
@@ -90,9 +94,9 @@ export type Weekday = z.infer<typeof WeekdaySchema>;
 
 export const MeetingTimeSchema = z.object({
   weekday: WeekdaySchema,
-  periods: z.array(z.number().int().min(1).max(13)),
+  periods: z.array(z.number().int().min(1).max(20)),
   room: z.string(),
-  weeks: z.array(z.number().int().min(1).max(25)),
+  weeks: z.array(z.number().int().min(1).max(53)),
 });
 export type MeetingTime = z.infer<typeof MeetingTimeSchema>;
 
@@ -141,8 +145,8 @@ export const ExamSchema = TermRefSchema.extend({
   courseName: z.string().optional(),
   groupCode: z.string().optional(),
   date: z.string().min(1),
-  startPeriod: z.number().int().min(1).max(13).optional(),
-  periodCount: z.number().int().min(1).max(13).optional(),
+  startPeriod: z.number().int().min(1).max(20).optional(),
+  periodCount: z.number().int().min(1).max(20).optional(),
   durationMinutes: z.number().int().min(0).optional(),
   time: z.string().optional(),
   room: z.string().optional(),

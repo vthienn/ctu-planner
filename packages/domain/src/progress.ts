@@ -40,11 +40,12 @@ export function computeProgressReport(params: {
 }): ProgressReport {
   const { terms, plan = [], curriculum, manualTotalCredits } = params;
 
-  // Map latest enrollment per courseCode
+  // Map latest enrollment per courseCode (ignore withdrawn 'W' if a prior passed attempt exists)
   const latestByCode = new Map<string, Enrollment>();
   for (const t of terms) {
     for (const e of t.enrollments) {
       if (e.credits === 0) continue;
+      if (e.specialGrade === 'W' && latestByCode.has(e.courseCode)) continue;
       latestByCode.set(e.courseCode, e);
     }
   }
@@ -52,6 +53,8 @@ export function computeProgressReport(params: {
   const resolveStatus = (code: string): { status: CourseStatus; latestLetter?: string } => {
     const e = latestByCode.get(code);
     if (!e) return { status: 'missing' };
+    if (e.specialGrade === 'M') return { status: 'passed', latestLetter: 'M' };
+    if (e.specialGrade === 'W') return { status: 'missing' };
     if (!e.letter) return { status: 'in-progress' };
     if (e.letter === 'F') return { status: 'failed', latestLetter: 'F' };
     return { status: 'passed', latestLetter: e.letter };
@@ -59,7 +62,7 @@ export function computeProgressReport(params: {
 
   let earnedCredits = 0;
   for (const e of latestByCode.values()) {
-    if (e.letter && e.letter !== 'F') {
+    if ((e.letter && e.letter !== 'F') || e.specialGrade === 'M') {
       earnedCredits += e.credits;
     }
   }

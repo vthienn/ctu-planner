@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,12 @@ const extDir = path.join(rootDir, 'apps/extension');
 const distDir = path.join(extDir, 'dist');
 const storeDir = path.join(rootDir, 'store');
 const zipPath = path.join(storeDir, 'so-diem-sync-prod.zip');
+
+// 0. Ensure workspace packages (@ctu-planner/schema, adapters, etc.) are compiled fresh
+execSync('pnpm -r --filter "./packages/*" build', {
+  cwd: rootDir,
+  stdio: 'inherit',
+});
 
 // 1. Run prod build of extension
 execFileSync(process.execPath, [path.join(extDir, 'build.mjs'), '--prod'], {
