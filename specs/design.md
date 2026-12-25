@@ -390,3 +390,27 @@ Các khuôn mẫu mặc định đã chủ động loại bỏ và lý do:
 - [ ] Không chuyển động lặp vô nghĩa, không shimmer, không animation thuộc tính layout; hoạt động tốt khi bật `prefers-reduced-motion`.
 - [ ] Kiểm tra template: dải 13 ô tiết và cấu trúc sổ điểm hiện diện rõ, không thể nhầm sang ứng dụng khác.
 - [ ] Riêng `apps/landing`: đạt `GATE: PASS` từ `design-taste-frontend/scripts/gate.mjs`.
+
+---
+
+## Cập nhật bản thiết kế v2 (Redesign – 21/12/2026)
+
+Các thay đổi đã triển khai trong mã nguồn (chưa commit, bản ổn định cũ được lưu tại nhánh `backup/v0.2.2-stable` / tag `v0.2.2-stable`):
+
+- **Hệ thống 3 lớp Design Tokens (`packages/ui-tokens/tokens.css`)** — dùng chung cho `/`, `/privacy`, và `/app/` (được đồng bộ sang `apps/landing/vendor/tokens.css` khi chạy `scripts/build-pages.mjs`):
+  - **Light mode (mặc định):** `#F8FAFC` (canvas), `#FFFFFF` (card/sidebar), `#E2E8F0` (hairline), `#1D4ED8` / `#2563EB` (accent xanh dương CTU).
+  - **Dark mode (Carbon-Obsidian):** `#090C12` (canvas), `#121722` (card), `#3B82F6` (accent), có bảng màu badge điểm (`--grade-*-bg/fg`) và pastel học phần (`--pastel-*-bg/border/fg/accent`) theo theme.
+  - Đồng bộ chế độ sáng/tối giữa `/`, `/privacy`, và `/app/` qua `localStorage['ctu-planner-theme']`.
+- **Typography:** Nạp cục bộ `@fontsource-variable/plus-jakarta-sans` cho toàn bộ UI và `@fontsource/jetbrains-mono` (`tabular-nums`) cho điểm số, tín chỉ, mã HP và giờ học.
+- **Chuyển động & Loại bỏ hiệu ứng thừa:**
+  - Tích hợp **Lenis** (`lerp: 0.09`, `respectReducedMotion: true`) cho Landing Folio (`/`) và `ReactLenis` trong `/app/` (tự reset cuộn khi đổi tab, gắn `data-lenis-prevent` cho modal/drawer/sidebar).
+  - **Gỡ bỏ hoàn toàn** hiệu ứng particle (`particles.tsx` chuyển sang no-op), `SpotlightCard` (bọc thuần), và `BorderBeam` (`null`).
+  - `AnimatedProgress` dùng GPU `scaleX`.
+- **Shell & Responsive:**
+  - **Command Palette (`⌘K` / `Ctrl+K`)** (`CommandPalette.tsx`) nhảy nhanh học phần và thao tác.
+  - **Mobile Bottom Navigation (`< 768px`)** 5 tab + More (`≥ 44×44px`), **Mobile Compact Course Cards (`md:hidden`)** trên `GradesView` và `RoadmapView`.
+- **Trình bày & Xuất ảnh:**
+  - **`SemesterSlideDeckModal`** 5 slide tổng kết học kỳ (`←/→` điều hướng, xuất PNG).
+  - **`ShareTimetableModal`** 3 mẫu (*Minimal Clean*, *Carbon Dark*, *Paper Grid*), `1080×1350` và `1080×1920`.
+  - **Bộ banner (`docs/banners/ctu-launch/`):** `og-image.png` (`1200×630`, đã gắn vào `og:image`), `minimal-1200x630.png`, `carbon-dark-1080x1350.png`.
+- **Quy tắc ngôn ngữ & Copy:** Xóa toàn bộ emoji và nhãn `"AI"` — đổi thành `"Xếp lịch tự động"` và `"Cân bằng tải tín chỉ"`. Giữ nguyên tuyên bố không phải sản phẩm chính thức của Trường Đại học Cần Thơ.

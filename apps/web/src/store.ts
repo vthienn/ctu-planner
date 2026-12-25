@@ -70,12 +70,27 @@ interface PlannerState {
   clearAllData: () => Promise<void>;
 }
 
+const THEME_STORAGE_KEY = 'ctu-planner-theme';
+
+function applyReducedMotionToDom(reduced: boolean) {
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-reduced-motion', reduced ? 'true' : 'false');
+  }
+}
+
 function applyThemeToDom(theme: ThemeMode) {
   const root = document.documentElement;
   if (theme === 'system') {
-    root.removeAttribute('data-theme');
+    const prefersDark =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
   } else {
     root.setAttribute('data-theme', theme);
+  }
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -131,9 +146,20 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     ]);
 
     const meta = Object.fromEntries(metaRows.map((m) => [m.key, m.value]));
-    const theme = (meta.theme as ThemeMode) || 'light';
+    let savedLocalTheme: ThemeMode | null = null;
+    try {
+      const raw = localStorage.getItem(THEME_STORAGE_KEY);
+      if (raw === 'light' || raw === 'dark' || raw === 'system') {
+        savedLocalTheme = raw;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    const theme = savedLocalTheme || (meta.theme as ThemeMode) || 'light';
     const lang = (meta.lang as 'vi' | 'en') || 'vi';
+    const reducedMotion = Boolean(meta.reducedMotion);
     applyThemeToDom(theme);
+    applyReducedMotionToDom(reducedMotion);
     await i18n.changeLanguage(lang);
 
     const compMap: Record<string, ScoreComponent[]> = {};
@@ -222,6 +248,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
   },
 
   setReducedMotion: async (reducedMotion) => {
+    applyReducedMotionToDom(reducedMotion);
     set({ reducedMotion });
     await db.meta.put({ key: 'reducedMotion', value: reducedMotion });
   },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DndContext,
   DragOverlay,
@@ -20,27 +21,31 @@ import {
   Info,
   Kanban,
   List,
+  Network,
   Plus,
   RotateCcw,
   Save,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
 import {
   compareTermRef,
+  type Curriculum,
   type PlanEntry,
   type TermNumber,
   type TermRef,
   type TermResult,
 } from '@ctu-planner/schema';
 import { isConditionByName, isPhysicalEducation } from '@ctu-planner/regulations';
-import { EASE_OUT, MotionHighlightPill } from '../components/animate-ui/primitives';
-import { emitParticlesFromElement } from '../components/animate-ui/particles';
+import { EASE_OUT } from '../components/animate-ui/primitives';
+import { GlidePillTabs } from '../components/CreativeAcademicWidgets';
+import { PrerequisiteBlueprint } from '../components/PrerequisiteBlueprint';
 
 interface PlanEditorViewProps {
   initialPlan: PlanEntry[];
   terms?: TermResult[];
+  curriculum?: Curriculum;
   onSave: (nextPlan: PlanEntry[]) => Promise<void>;
   onBack: () => void;
 }
@@ -115,16 +120,32 @@ function getCourseGroupCategory(entry: PlanEntry): Exclude<FilterCategory, 'all'
 function getCourseGroupColors(entry: PlanEntry): { accent: string; pillBg: string; pillText: string } {
   const code = entry.courseCode.trim().toUpperCase();
   if (code.startsWith('QP') || isPhysicalEducation(code) || entry.isCondition || isConditionByName(entry.courseName)) {
-    return { accent: '#10B981', pillBg: '#ECFDF5', pillText: '#047857' };
+    return {
+      accent: 'var(--pastel-emerald-accent)',
+      pillBg: 'var(--pastel-emerald-bg)',
+      pillText: 'var(--pastel-emerald-fg)',
+    };
   }
   if (code.startsWith('FL') || code.startsWith('KN')) {
-    return { accent: '#9333EA', pillBg: '#FAF5FF', pillText: '#7E22CE' };
+    return {
+      accent: 'var(--pastel-teal-accent)',
+      pillBg: 'var(--pastel-teal-bg)',
+      pillText: 'var(--pastel-teal-fg)',
+    };
   }
   if (code.startsWith('CT')) {
-    return { accent: '#2563EB', pillBg: '#EFF6FF', pillText: '#1D4ED8' };
+    return {
+      accent: 'var(--pastel-sky-accent)',
+      pillBg: 'var(--pastel-sky-bg)',
+      pillText: 'var(--pastel-sky-fg)',
+    };
   }
   // ML*, KL*, XH*, general politics/humanities
-  return { accent: '#F43F5E', pillBg: '#FFF1F2', pillText: '#BE123C' };
+  return {
+    accent: 'var(--pastel-rose-accent)',
+    pillBg: 'var(--pastel-rose-bg)',
+    pillText: 'var(--pastel-rose-fg)',
+  };
 }
 
 function countPlanDiffs(initial: PlanEntry[], current: DraftCourseItem[]): number {
@@ -386,7 +407,7 @@ function KanbanSemesterColumn({
   );
 }
 
-export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: PlanEditorViewProps) {
+export function PlanEditorView({ initialPlan, terms = [], curriculum, onSave, onBack }: PlanEditorViewProps) {
   const nextUpcomingTerm = useMemo(() => getNextUpcomingTerm(terms), [terms]);
   const completedOrActiveCodes = useMemo(() => getCompletedOrActiveCodes(terms), [terms]);
 
@@ -425,7 +446,7 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
 
   const [draft, setDraft] = useState<DraftCourseItem[]>(() => syncedInitial);
   const [history, setHistory] = useState<DraftCourseItem[][]>([]);
-  const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'blueprint' | 'table'>('kanban');
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<FilterCategory>('all');
   const [saving, setSaving] = useState(false);
@@ -435,7 +456,6 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
   // Undo toast state (3.5s)
   const [undoToast, setUndoToast] = useState<{ message: string; canUndo: boolean } | null>(null);
   const undoTimerRef = useRef<number | null>(null);
-  const aiBtnRef = useRef<HTMLButtonElement>(null);
 
   // Quick-add form state (synced to nextUpcomingTerm)
   const [newCode, setNewCode] = useState('');
@@ -715,8 +735,7 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
     }
 
     setLastEditedTermKey(null);
-    emitParticlesFromElement(aiBtnRef.current, 'success');
-    commitDraft(sortedBalanced, 'AI đã cân bằng tải tín chỉ giữa các học kỳ (≤ 20 TC/kỳ)');
+    commitDraft(sortedBalanced, 'Đã tự động cân bằng tải tín chỉ giữa các học kỳ (≤ 20 TC/kỳ)');
   };
 
   const handleSave = async () => {
@@ -762,47 +781,31 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* View Mode Segmented Control */}
-          <div
-            className="inline-flex items-center rounded-[10px] border p-1"
-            style={{ backgroundColor: 'var(--bg-raised)', borderColor: 'var(--hairline)' }}
-            role="tablist"
-            aria-label="Chế độ xem điều chỉnh kế hoạch"
-          >
-            {(
-              [
-                { id: 'kanban', label: 'Lộ trình kéo thả', icon: Kanban },
-                { id: 'table', label: 'Bảng danh sách', icon: List },
-              ] as const
-            ).map((m) => {
-              const Icon = m.icon;
-              const active = viewMode === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setViewMode(m.id)}
-                  className="relative inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[12.5px] transition-colors"
-                  style={{
-                    color: active ? 'var(--accent)' : 'var(--text-muted)',
-                    fontWeight: active ? 600 : 500,
-                  }}
-                >
-                  {active ? (
-                    <MotionHighlightPill
-                      layoutId="plan-editor-mode-pill"
-                      className="rounded-[8px]"
-                      style={{ backgroundColor: 'var(--bg-card)', boxShadow: 'var(--shadow-sm)' }}
-                    />
-                  ) : null}
-                  <Icon className="relative z-10 h-3.5 w-3.5" strokeWidth={1.7} />
-                  <span className="relative z-10">{m.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* [A1 + A5] View Mode Dual-Layer Glide Pill Tabs */}
+          <GlidePillTabs
+            groupId="plan-editor-mode"
+            ariaLabel="Chế độ xem điều chỉnh kế hoạch"
+            size="sm"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              {
+                id: 'kanban',
+                label: 'Lộ trình kéo thả',
+                icon: <Kanban className="h-3.5 w-3.5" strokeWidth={1.7} />,
+              },
+              {
+                id: 'blueprint',
+                label: 'Bản đồ tiên quyết',
+                icon: <Network className="h-3.5 w-3.5" strokeWidth={1.7} />,
+              },
+              {
+                id: 'table',
+                label: 'Bảng danh sách',
+                icon: <List className="h-3.5 w-3.5" strokeWidth={1.7} />,
+              },
+            ]}
+          />
 
           {/* Persistent Undo Button */}
           <button
@@ -849,8 +852,8 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
             onClick={handleSave}
             className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
             style={{
-              background: 'linear-gradient(90deg, #1D4ED8, #2563EB)',
-              boxShadow: '0 2px 8px rgba(29, 78, 216, 0.24)',
+              background: 'var(--btn-primary-bg)',
+              boxShadow: 'var(--btn-primary-shadow)',
             }}
           >
             <Save className="h-4 w-4" strokeWidth={1.8} />
@@ -859,7 +862,7 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
         </div>
       </div>
 
-      {/* 4. Quick-Add Toolbar + AI Cân bằng tải */}
+      {/* 4. Quick-Add Toolbar + Cân bằng tải tín chỉ */}
       <form
         onSubmit={addCourse}
         className="flex flex-wrap items-center gap-2.5 rounded-[16px] border p-3.5"
@@ -938,17 +941,16 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
         </button>
 
         <button
-          ref={aiBtnRef}
           type="button"
           onClick={handleAiBalanceLoad}
           className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-[10px] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
           style={{
-            background: 'linear-gradient(90deg, #2563EB, #4F46E5, #9333EA)',
-            boxShadow: '0 2px 10px rgba(79, 70, 229, 0.28)',
+            background: 'var(--btn-primary-bg)',
+            boxShadow: 'var(--btn-primary-shadow)',
           }}
         >
-          <Sparkles className="h-4 w-4" strokeWidth={1.9} />
-          AI Cân bằng tải
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={1.85} />
+          Cân bằng tải tín chỉ
         </button>
       </form>
 
@@ -1024,9 +1026,23 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
         </div>
       </div>
 
-      {/* 6. Kanban Board OR Fallback List Table */}
+      {/* 6. Kanban Board OR Prerequisite Blueprint OR Fallback List Table */}
       <AnimatePresence mode="wait" initial={false}>
-        {viewMode === 'kanban' ? (
+        {viewMode === 'blueprint' ? (
+          <motion.div
+            key="blueprint-view"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
+          >
+            <PrerequisiteBlueprint
+              plan={[...lockedEntries, ...draft]}
+              terms={terms}
+              curriculum={curriculum}
+            />
+          </motion.div>
+        ) : viewMode === 'kanban' ? (
           <motion.div
             key="kanban-view"
             initial={{ opacity: 0, y: 6 }}
@@ -1057,9 +1073,14 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
                 ))}
               </div>
 
-              <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
-                {activeDragItem ? <CourseCardBody item={activeDragItem} isOverlay /> : null}
-              </DragOverlay>
+              {typeof document !== 'undefined'
+                ? createPortal(
+                    <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
+                      {activeDragItem ? <CourseCardBody item={activeDragItem} isOverlay /> : null}
+                    </DragOverlay>,
+                    document.body
+                  )
+                : null}
             </DndContext>
           </motion.div>
         ) : (
@@ -1162,7 +1183,7 @@ export function PlanEditorView({ initialPlan, terms = [], onSave, onBack }: Plan
         )}
       </AnimatePresence>
 
-      {/* 3-Second Floating Undo Toast */}
+      {/* 3-Second Bottom Undo Toast */}
       <AnimatePresence>
         {undoToast ? (
           <motion.div

@@ -8,44 +8,83 @@
     <title>CTU Planner — Bảng điểm, lộ trình và TKB CTU</title>
     <meta
       name="description"
-      content="Đồng bộ 1 bấm từ hệ thống quản lý đào tạo CTU. Mô phỏng GPA thang 4, kéo-thả lộ trình tín chỉ và xếp thời khóa biểu tự động. 100% lưu cục bộ. Không phải sản phẩm chính thức của Trường Đại học Cần Thơ."
+      content="Đồng bộ 1 bấm từ cổng quản lý đào tạo CTU. Mô phỏng GPA thang 4, tính điểm thi cuối kỳ, kéo-thả KHHT 168 tín chỉ và xem lịch học HK2. 100% lưu cục bộ."
     />
+    <!-- OpenGraph & Social Preview Banner (1200x630) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ctu-planner.pages.dev/" />
+    <meta property="og:title" content="CTU Planner — Bảng điểm, lộ trình và TKB CTU gọn trong một cửa sổ" />
+    <meta
+      property="og:description"
+      content="Mô phỏng GPA chuẩn quy chế CTU, tính điểm thi cuối kỳ, kéo-thả KHHT và xuất ảnh thời khóa biểu. 100% lưu cục bộ trên trình duyệt."
+    />
+    <meta property="og:image" content="https://ctu-planner.pages.dev/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CTU Planner — Bảng điểm, lộ trình và TKB CTU" />
+    <meta name="twitter:image" content="https://ctu-planner.pages.dev/assets/og-image.png" />
+
+    <!-- Sync Light/Dark Theme with /app/ before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ctu-planner-theme');
+          if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else if (saved === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="stylesheet" href="folio.css" />
   </head>
   <body>
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
-    <!-- 1. Top Notice & Floating Pill Navbar -->
+    <!-- 1. Top Notice & Sticky Pill Navbar -->
     <div class="top-notice" role="note">
-      Dự án sinh viên phi lợi nhuận · Không thuộc hệ thống chính thức của ĐH Cần Thơ · 100% lưu cục bộ
+      Dự án sinh viên phi lợi nhuận · Không phải sản phẩm chính thức của Trường Đại học Cần Thơ · 100% lưu cục bộ
     </div>
 
-    <div class="nav-shell">
-      <header class="floating-nav">
+    <div class="nav-shell" id="nav-shell">
+      <header class="pill-nav">
         <a class="brand-link" href="#top">
           <img src="favicon.svg" alt="CTU Planner" />
           <span>CTU Planner</span>
         </a>
 
-        <nav class="nav-pills" aria-label="Điều hướng">
-          <a href="#trai-nghiem" data-sec="trai-nghiem">Trải nghiệm</a>
-          <a href="#cach-dung" data-sec="cach-dung">Cách dùng</a>
-          <a href="#bao-mat" data-sec="bao-mat">Bảo mật</a>
+        <nav class="nav-pills" id="nav-pills" aria-label="Điều hướng">
+          <span class="nav-pill-slider" id="nav-pill-slider" aria-hidden="true"></span>
+          <a href="#doi-chieu" data-sec="doi-chieu">Đối chiếu</a>
           <a href="#faq" data-sec="faq">FAQ</a>
         </nav>
 
-        <a class="btn btn-primary btn-nav" href="/app/">Mở CTU Planner &rarr;</a>
+        <div class="nav-actions">
+          <button
+            type="button"
+            class="theme-btn"
+            id="theme-toggle-btn"
+            aria-label="Đổi giao diện Sáng / Tối"
+            title="Đổi giao diện Sáng / Tối (đồng bộ với ứng dụng)"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <a class="btn btn-primary btn-nav" href="/app/">Mở CTU Planner &rarr;</a>
+        </div>
       </header>
     </div>
 
     <main id="top">
-      <!-- 2. HERO SECTION ("Show, don't tell") -->
+      <!-- 2. HERO SECTION ("Show, don't tell" — Exam Season & HK2 Focus) -->
       <section class="hero">
         <div class="container hero-inner">
-          <div class="hero-head reveal">
+          <div class="hero-head hero-enter">
             <div class="hero-badge">
-              <span class="pulse-dot" aria-hidden="true"></span>
-              Sổ Điểm Sync v0.2.2 · Miễn phí · Không cần đăng ký
+              <span class="status-dot" aria-hidden="true"></span>
+              Sổ Điểm Sync v0.2.2 · Đã có trên Microsoft Edge Store · Miễn phí
             </div>
 
             <h1 class="hero-h1">
@@ -54,455 +93,117 @@
             </h1>
 
             <p class="hero-sub">
-              Đồng bộ 1 bấm từ hệ thống quản lý đào tạo. Mô phỏng GPA trước khi thi, kéo-thả tín chỉ và tự xếp lịch không trùng tiết, dữ liệu chỉ nằm trên máy bạn.
+              Đồng bộ 1 bấm từ cổng quản lý đào tạo. Tính điểm thi cuối kỳ tối thiểu, mô phỏng GPA chuẩn quy chế D5050A0, kéo-thả KHHT và xuất ảnh lịch học HK2 ngay trên máy bạn.
             </p>
 
             <div class="hero-ctas">
               <a class="btn btn-primary" href="/app/">Mở CTU Planner &rarr;</a>
-              <a class="btn btn-secondary" href="/app/">Dùng thử dữ liệu mẫu</a>
-            </div>
-          </div>
-
-          <!-- Interactive Mini-App Stage -->
-          <div class="app-window reveal" aria-label="Bản dùng thử tương tác trực tiếp">
-            <div class="window-bar">
-              <div class="window-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
-              <span class="window-url">ctu-planner.pages.dev/app</span>
-              <span class="window-hint">Bấm thử trực tiếp</span>
-            </div>
-
-            <div class="stage-grid">
-              <!-- Widget 1: Mini What-If GPA -->
-              <div class="mini-widget" id="hero-gpa-widget">
-                <div class="widget-head">
-                  <span class="widget-title">Mô phỏng GPA</span>
-                  <span class="widget-tag">Thang 4.00</span>
-                </div>
-
-                <div class="gpa-top">
-                  <div>
-                    <div class="tabular-nums">
-                      <span class="gpa-big" id="hero-gpa">3.21</span>
-                      <span class="gpa-max">/ 4.00</span>
-                    </div>
-                    <span class="gpa-rank" id="hero-rank">Giỏi</span>
-                  </div>
-                  <svg class="mini-donut" viewBox="0 0 64 64" aria-hidden="true">
-                    <circle class="track" cx="32" cy="32" r="25" />
-                    <circle class="fill" id="hero-donut" cx="32" cy="32" r="25" stroke-dasharray="157.08" stroke-dashoffset="31.02" />
-                  </svg>
-                </div>
-
-                <div class="sim-rows">
-                  <div class="sim-row">
-                    <div>
-                      <div class="sim-code">CT177H</div>
-                      <div class="sim-tc tabular-nums">3 TC · Cấu trúc dữ liệu</div>
-                    </div>
-                    <div class="grade-btns" data-course="ct177">
-                      <button type="button" class="grade-btn" data-val="3.0">B</button>
-                      <button type="button" class="grade-btn active" data-val="3.5">B+</button>
-                      <button type="button" class="grade-btn" data-val="4.0">A</button>
-                    </div>
-                  </div>
-                  <div class="sim-row">
-                    <div>
-                      <div class="sim-code">CT191</div>
-                      <div class="sim-tc tabular-nums">1 TC · Luật CNTT</div>
-                    </div>
-                    <div class="grade-btns" data-course="ct191">
-                      <button type="button" class="grade-btn active" data-val="3.0">B</button>
-                      <button type="button" class="grade-btn" data-val="3.5">B+</button>
-                      <button type="button" class="grade-btn" data-val="4.0">A</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Widget 2: Mini Pastel Timetable (Draggable + FLIP animation) -->
-              <div class="mini-widget">
-                <div class="widget-head">
-                  <span class="widget-title">Thời khóa biểu <span style="font-weight:500;font-size:11px;color:var(--ink-muted)">(kéo thả môn)</span></span>
-                  <button type="button" class="tt-action-btn" id="hero-tt-btn">Đổi nhóm tự động</button>
-                </div>
-
-                <div class="mini-tt-grid" id="hero-tt-grid">
-                  <div class="mini-tt-col" data-day="2">
-                    <div class="mini-tt-day">T2</div>
-                    <div class="mini-block peach" draggable="true" data-course="CT108H" data-periods="6,7,8,9"><strong>CT108H</strong>T6–9 · 218/DI</div>
-                  </div>
-                  <div class="mini-tt-col" data-day="3">
-                    <div class="mini-tt-day">T3</div>
-                    <div class="mini-block lavender" draggable="true" data-course="CT104H" data-periods="1,2,3,4,5"><strong>CT104H</strong>T1–5 · LAB1</div>
-                  </div>
-                  <div class="mini-tt-col" data-day="4">
-                    <div class="mini-tt-day">T4</div>
-                  </div>
-                  <div class="mini-tt-col" data-day="5">
-                    <div class="mini-tt-day">T5</div>
-                    <div class="mini-block emerald" draggable="true" data-course="CT101H" data-periods="1,2,3"><strong>CT101H</strong>T1–3 · 204/DI</div>
-                  </div>
-                </div>
-
-                <div class="tt-status-pill tabular-nums" id="hero-tt-status">
-                  ✓ 0 trùng tiết · 3 ngày học · 1 ngày trống
-                </div>
-              </div>
-
-              <!-- Widget 3: Mini Credit Load -->
-              <div class="mini-widget">
-                <div class="widget-head">
-                  <span class="widget-title">Tiến độ tín chỉ</span>
-                  <span class="widget-tag">3 HK/năm</span>
-                </div>
-
-                <div>
-                  <div class="credit-nums tabular-nums">
-                    <span class="credit-big"><span id="hero-tc-num">0</span> <span class="gpa-max">/ 168 TC</span></span>
-                    <span class="credit-pct" id="hero-tc-pct">0%</span>
-                  </div>
-                  <div class="credit-bar" style="margin-top: 8px">
-                    <div class="credit-bar-fill" id="hero-tc-bar"></div>
-                  </div>
-                </div>
-
-                <div class="slider-box">
-                  <div class="slider-head tabular-nums">
-                    <span>Tốc độ mỗi kỳ</span>
-                    <strong id="hero-pace-val">14 TC/kỳ</strong>
-                  </div>
-                  <input
-                    type="range"
-                    min="8"
-                    max="20"
-                    value="14"
-                    id="hero-pace-slider"
-                    class="mini-range"
-                    aria-label="Tốc độ tín chỉ mỗi học kỳ"
-                  />
-                </div>
-
-                <div class="grad-result tabular-nums">
-                  Dự kiến hoàn thành:
-                  <strong id="hero-grad-term">HK1 2029–2030 (còn 9 kỳ)</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4 Minimal Technical Specs Strip -->
-          <div class="spec-strip reveal">
-            <div class="spec-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
-              <span>Thang 4.00 chuẩn CTU</span>
-            </div>
-            <div class="spec-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>
-              <span>Cảnh báo trần 20 TC/kỳ</span>
-            </div>
-            <div class="spec-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>100% IndexedDB cục bộ</span>
-            </div>
-            <div class="spec-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
-              <span>0đ · Không quảng cáo</span>
+              <a class="btn btn-secondary" href="/app/?demo=1&tab=overview">Dùng thử dữ liệu mẫu</a>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 3. INTERACTIVE BENTO SHOWCASE -->
-      <section class="sec" id="trai-nghiem">
+      <!-- 2B. DUARTE SPARKLINE PATTERN BREAK: Old 5-Tab Workflow vs 1 Window -->
+      <section class="sec" id="doi-chieu" style="padding-top: 24px">
         <div class="container">
           <div class="reveal">
-            <div class="eyebrow">Bên trong ứng dụng</div>
-            <h2 class="sec-h2">Mỗi màn hình giải quyết đúng một việc khó</h2>
+            <div class="eyebrow">Tại sao sinh viên tự làm công cụ này</div>
+            <h2 class="sec-h2">Thay cho cảnh mở 5 tab dkmh mỗi mùa thi cuối kỳ</h2>
           </div>
 
-          <div class="bento-grid">
-            <!-- Box 1 (7 cols): GPA & Component Score -->
-            <article class="bento-card span-7 reveal">
-              <div class="bento-visual">
-                <div class="bento-tabs" role="tablist">
-                  <button type="button" class="bento-tab active" data-bento-grade="sim">Mô phỏng điểm</button>
-                  <button type="button" class="bento-tab" data-bento-grade="comp">Điểm thành phần 30-70</button>
-                </div>
+          <div class="contrast-split reveal">
+            <div class="contrast-box">
+              <span class="contrast-tag old">Cách tra cứu thủ công</span>
+              <h3 class="contrast-title">Rời rạc giữa bảng điểm, KHHT và PDF</h3>
+              <ul class="contrast-list">
+                <li>
+                  <span class="contrast-dot old">&ndash;</span>
+                  <span>Tự tính GPA hay bị lệch do dính môn điều kiện (*), thể chất hoặc điểm F.</span>
+                </li>
+                <li>
+                  <span class="contrast-dot old">&ndash;</span>
+                  <span>Phải tự tính tay điểm thi cuối kỳ cho từng trọng số 30-70, 50-50.</span>
+                </li>
+                <li>
+                  <span class="contrast-dot old">&ndash;</span>
+                  <span>Cổng trường không hiện môn tiên quyết, phải dò từng dòng trên file PDF.</span>
+                </li>
+              </ul>
+            </div>
 
-                <div id="bento-grade-sim" class="bento-grades-split">
-                  <table class="mini-table tabular-nums">
-                    <tbody>
-                      <tr>
-                        <td><strong>CT177H</strong></td>
-                        <td>Cấu trúc dữ liệu</td>
-                        <td><span class="pill-grade pill-a">A · 9.1</span></td>
-                      </tr>
-                      <tr>
-                        <td><strong>CT053H</strong></td>
-                        <td>Xác suất thống kê</td>
-                        <td><span class="pill-grade pill-bp">B+ · 8.5</span></td>
-                      </tr>
-                      <tr class="sim-highlight">
-                        <td><strong>CT191</strong></td>
-                        <td>Luật CNTT</td>
-                        <td><span class="dashed-score">5.0 Dự kiến</span> <span class="pill-grade pill-dp">D+</span></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <div class="delta-box tabular-nums">
-                    <div style="font-size: 11px; color: var(--ink-muted)">GPA dự kiến</div>
-                    <div style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: var(--primary); margin-top: 2px">3.48</div>
-                    <span class="delta-pill delta-down">-0.06 so với hiện tại</span>
-                  </div>
-                </div>
-
-                <div id="bento-grade-comp" class="bento-grades-split" style="display: none">
-                  <table class="mini-table tabular-nums">
-                    <tbody>
-                      <tr>
-                        <td><strong>Quá trình (30%)</strong></td>
-                        <td>Đã nhập</td>
-                        <td><strong>7.5</strong></td>
-                      </tr>
-                      <tr>
-                        <td><strong>Cuối kỳ (70%)</strong></td>
-                        <td>Cần đạt để lấy B+</td>
-                        <td><span class="pill-grade pill-bp">&ge; 8.3</span></td>
-                      </tr>
-                      <tr>
-                        <td><strong>Cuối kỳ (70%)</strong></td>
-                        <td>Cần đạt để lấy A</td>
-                        <td><span class="pill-grade pill-a">&ge; 9.7</span></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <div class="delta-box tabular-nums">
-                    <div style="font-size: 11px; color: var(--ink-muted)">Tự cân bằng 2 cột</div>
-                    <div style="font-family: var(--font-display); font-size: 24px; font-weight: 800; color: var(--emerald); margin-top: 4px">100%</div>
-                    <span class="delta-pill delta-up">50-50 · 30-70</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bento-copy">
-                <h3>Mô phỏng GPA &amp; Điểm mục tiêu</h3>
-                <p>Tính trước điểm cần đạt ở bài thi cuối kỳ để giữ mức Giỏi hoặc Xuất sắc, tự tách học phần điều kiện và điểm F theo đúng quy chế trường.</p>
-              </div>
-            </article>
-
-            <!-- Box 2 (5 cols): Kanban Roadmap -->
-            <article class="bento-card span-5 reveal">
-              <div class="bento-visual">
-                <div class="mini-kanban tabular-nums">
-                  <div class="mk-col">
-                    <div class="mk-head">
-                      <span>HK2 26–27</span>
-                      <span class="mk-pill">14 / 20 TC</span>
-                    </div>
-                    <div class="mk-bar"><div class="mk-bar-fill" style="width: 70%; background: #2563eb"></div></div>
-                    <div class="mk-card"><strong>CT101H</strong> · 4 TC</div>
-                    <div class="mk-card green"><strong>QP010E</strong> · 2 TC</div>
-                  </div>
-
-                  <div class="mk-col overload">
-                    <div class="mk-head">
-                      <span>HK3 26–27</span>
-                      <span class="mk-pill over">21 / 20 TC</span>
-                    </div>
-                    <div class="mk-bar"><div class="mk-bar-fill" style="width: 100%; background: #dc2626"></div></div>
-                    <div class="mk-card lifted"><strong>CT109H</strong> · 3 TC (đang kéo)</div>
-                    <div class="mk-card rose"><strong>ML019</strong> · 2 TC</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bento-copy">
-                <h3>Kanban Lộ trình 3 học kỳ/năm</h3>
-                <p>Kéo-thả môn giữa các kỳ, tự kiểm tra môn tiên quyết từ file PDF cố vấn và cân bằng tải tín chỉ.</p>
-              </div>
-            </article>
-
-            <!-- Box 3 (5 cols): Timetable 2-Mode & Export -->
-            <article class="bento-card span-5 reveal">
-              <div class="bento-visual">
-                <div class="tt-mode-bar">
-                  <div class="bento-tabs" style="margin-bottom: 0">
-                    <button type="button" class="bento-tab active" data-bento-tt="open">ĐKHP (Nhóm mở)</button>
-                    <button type="button" class="bento-tab" data-bento-tt="locked">TKB chính thức</button>
-                  </div>
-                  <span class="png-badge">Xuất PNG 2x</span>
-                </div>
-
-                <div id="bento-tt-open" class="stacked-preview tabular-nums">
-                  <div class="seat-row">
-                    <div><strong>CT101H · Nhóm M01</strong> · T5 (1–3) · 204/DI</div>
-                    <span class="seat-pill">Còn 8/40</span>
-                  </div>
-                  <div class="seat-row">
-                    <div><strong>CT104H · Nhóm M03</strong> · T2 (1–5) · LAB2</div>
-                    <span class="seat-pill">Còn 11/35</span>
-                  </div>
-                </div>
-
-                <div id="bento-tt-locked" class="stacked-preview tabular-nums" style="display: none">
-                  <div class="mini-block emerald"><strong>CT101H · M01</strong>Toán KHMT · T5 (07:00–09:40) · 204/DI</div>
-                  <div class="mini-block lavender"><strong>CT104H · M01</strong>Nguyên lý HĐH · T3 (07:00–11:30) · LAB1</div>
-                </div>
-              </div>
-
-              <div class="bento-copy">
-                <h3>Xếp lịch tự động &amp; Xuất ảnh TKB</h3>
-                <p>So sánh nhiều phương án, tự lọc trùng tiết theo ràng buộc ngày nghỉ và xuất ảnh sắc nét lưu điện thoại.</p>
-              </div>
-            </article>
-
-            <!-- Box 4 (7 cols): Progress & Grade Distribution -->
-            <article class="bento-card span-7 reveal">
-              <div class="bento-visual">
-                <div class="bento-prog-split tabular-nums">
-                  <div>
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600">
-                      <span>Học phần bắt buộc</span>
-                      <span style="color: var(--primary)">52 / 140 TC</span>
-                    </div>
-                    <div class="credit-bar" style="margin: 5px 0 10px"><div class="credit-bar-fill" style="width: 37%"></div></div>
-
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600">
-                      <span>Học phần tự chọn</span>
-                      <span style="color: var(--ink-muted)">0 / 28 TC</span>
-                    </div>
-                    <div class="credit-bar" style="margin: 5px 0 0"><div class="credit-bar-fill" style="width: 4%; background: #94a3b8"></div></div>
-
-                    <div class="cond-mini">
-                      <div class="cond-row">
-                        <span><strong>FL100H</strong> Đánh giá năng lực TA (*)</span>
-                        <span class="widget-tag">Còn thiếu</span>
-                      </div>
-                      <div class="cond-row">
-                        <span><strong>GDTC</strong> Giáo dục thể chất</span>
-                        <span class="pill-grade" style="background: #fef3c7; color: #b45309">0 / 4 học phần</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="mini-bars" aria-label="Phân bố điểm chữ minh họa">
-                    <div class="mini-bar-col">
-                      <div class="mini-bar-stick" style="height: 82%; background: #10b981"></div>
-                      <span class="mini-bar-lbl">A</span>
-                    </div>
-                    <div class="mini-bar-col">
-                      <div class="mini-bar-stick" style="height: 55%; background: #3b82f6"></div>
-                      <span class="mini-bar-lbl">B+</span>
-                    </div>
-                    <div class="mini-bar-col">
-                      <div class="mini-bar-stick" style="height: 44%; background: #1d4ed8"></div>
-                      <span class="mini-bar-lbl">B</span>
-                    </div>
-                    <div class="mini-bar-col">
-                      <div class="mini-bar-stick" style="height: 28%; background: #f59e0b"></div>
-                      <span class="mini-bar-lbl">C+</span>
-                    </div>
-                    <div class="mini-bar-col">
-                      <div class="mini-bar-stick" style="height: 16%; background: #d97706"></div>
-                      <span class="mini-bar-lbl">C</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="bento-copy">
-                <h3>Tiến trình tốt nghiệp &amp; Phân bố điểm chữ</h3>
-                <p>Nhìn rõ còn thiếu bao nhiêu tín chỉ tự chọn, chứng chỉ tiếng Anh hay GDTC để kịp tiến độ ra trường.</p>
-              </div>
-            </article>
+            <div class="contrast-box after">
+              <span class="contrast-tag new">Trên CTU Planner</span>
+              <h3 class="contrast-title">Đồng bộ chỉ đọc 1 lần, tự khớp quy chế</h3>
+              <ul class="contrast-list">
+                <li>
+                  <span class="contrast-dot new">&#10003;</span>
+                  <span>Tự tách môn (*), GDTC, môn miễn (M) và điểm F khớp mẫu in D5050A0.</span>
+                </li>
+                <li>
+                  <span class="contrast-dot new">&#10003;</span>
+                  <span>Nhập điểm quá trình ra ngay điểm thi tối thiểu và số tín chỉ A/B+ cần đạt.</span>
+                </li>
+                <li>
+                  <span class="contrast-dot new">&#10003;</span>
+                  <span>Thả PDF cố vấn 1 lần để tự kiểm tra tiên quyết và sắp xếp lộ trình &le; 20 TC/kỳ.</span>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div class="bento-more reveal">
-            <button type="button" class="bento-more-pill" id="open-gallery-btn">
-              Xem toàn bộ màn hình thực tế với dữ liệu mẫu &rarr;
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. PRIVACY VISUAL DATA-FLOW ARCHITECTURE -->
-      <section class="sec" id="bao-mat">
-        <div class="container">
-          <div class="arch-card reveal">
-            <div class="arch-top">
-              <h2 class="arch-h2">Dữ liệu bảng điểm không bao giờ rời khỏi máy bạn</h2>
-              <div class="arch-pills">
-                <span class="arch-pill">Chỉ đọc (Read-Only)</span>
-                <span class="arch-pill">0 máy chủ lưu trữ</span>
-                <span class="arch-pill">Xóa sạch trong 1 bấm</span>
-              </div>
+          <!-- [L1] Frosted Sync Guide Dossier 3D Fan-Out (4-Step Extension Sync Guide) -->
+          <div class="dossier-showcase reveal" id="dossier-showcase">
+            <div class="dossier-copy">
+              <span class="widget-tag">Hướng dẫn đồng bộ · Sổ Điểm Sync v0.2.2</span>
+              <h3 class="dossier-h3">Mở sổ để xem nhanh 4 bước đồng bộ từ cổng CTU</h3>
+              <p class="dossier-sub">
+                Bấm <strong>Mở sổ hướng dẫn</strong> (hoặc di chuột vào bìa kẹp) để xòe 4 thẻ thao tác theo đúng thứ tự. Bấm vào từng thẻ để mở thẳng trang cài tiện ích, cổng đăng nhập CTU hoặc ứng dụng web.
+              </p>
+              <button type="button" class="btn btn-secondary dossier-toggle-btn" id="dossier-toggle-btn" aria-expanded="false">
+                Mở sổ hướng dẫn (4 bước)
+              </button>
             </div>
 
-            <div class="flow-diagram">
-              <div class="flow-node">
-                <div class="flow-node-title">Hệ thống dkmh.ctu.edu.vn</div>
-                <div class="flow-node-sub">Phiên đăng nhập sẵn có của chính bạn</div>
+            <div class="dossier-stage" id="dossier-stage">
+              <div class="dossier-backplate" aria-hidden="true">
+                <div class="dossier-clip"></div>
+                <span class="dossier-tab-code">SYNC · 4 BƯỚC</span>
               </div>
 
-              <div class="flow-arrow-wrap">
-                <span class="flow-arrow-label">Sổ Điểm Sync · Chỉ đọc</span>
-                <svg class="flow-line-svg" viewBox="0 0 110 16" fill="none" aria-hidden="true">
-                  <line class="flow-dash" x1="2" y1="8" x2="98" y2="8" />
-                  <path d="M94 3L104 8L94 13" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+              <div class="dossier-sheets">
+                <a class="dossier-sheet sheet-1" href="https://microsoftedge.microsoft.com/addons/detail/meinpepnfmcmbhcccaghhgkningbpacb" target="_blank" rel="noopener">
+                  <span class="sheet-badge">Bước 01 · Cài đặt</span>
+                  <strong>Cài Sổ Điểm Sync trên Edge</strong>
+                  <span class="sheet-metric">Chỉ đọc · Miễn phí</span>
+                </a>
+                <a class="dossier-sheet sheet-2" href="https://dkmh.ctu.edu.vn/htql/sinhvien/hindex.php" target="_blank" rel="noopener">
+                  <span class="sheet-badge">Bước 02 · Cổng CTU</span>
+                  <strong>Vào Kế hoạch học tập &amp; bật Đồng bộ TKB</strong>
+                  <span class="sheet-metric">Mở ĐKHP 1 lần</span>
+                </a>
+                <a class="dossier-sheet sheet-3" href="/app/">
+                  <span class="sheet-badge">Bước 03 · Đồng bộ</span>
+                  <strong>Bấm Đồng bộ dữ liệu</strong>
+                  <span class="sheet-metric">D5050A0 &amp; TKB</span>
+                </a>
+                <a class="dossier-sheet sheet-4" href="/app/?tab=roadmap">
+                  <span class="sheet-badge">Bước 04 · Hoàn tất</span>
+                  <strong>Thả PDF cố vấn học tập</strong>
+                  <span class="sheet-metric">Đủ tiên quyết 168 TC</span>
+                </a>
               </div>
 
-              <div class="flow-node local">
-                <div class="flow-node-title">Trình duyệt của bạn · IndexedDB</div>
-                <div class="flow-node-sub">Bảng điểm, KHHT, TKB lưu và tính toán trực tiếp tại đây</div>
+              <div class="dossier-cover" id="dossier-cover" role="button" tabindex="0" aria-label="Mở sổ hướng dẫn 4 bước đồng bộ tiện ích">
+                <div class="dossier-cover-top">
+                  <span class="dossier-stamp">SỔ TAY ĐỒNG BỘ</span>
+                  <span class="dossier-id tabular-nums">Sổ Điểm Sync v0.2.2</span>
+                </div>
+                <div class="dossier-cover-mid">
+                  <div class="dossier-cover-title">4 Bước Đồng Bộ Tiện Ích CTU</div>
+                  <div class="dossier-cover-hint">Chạm hoặc di chuột để xòe 4 thẻ hướng dẫn &rarr;</div>
+                </div>
               </div>
-            </div>
-
-            <div class="blocked-branch">
-              <span class="blocked-node">Máy chủ bên thứ 3 / Cơ sở dữ liệu trung tâm</span>
-              <span class="blocked-badge">&#10005; 0 byte gửi ra ngoài · Không hỏi mật khẩu</span>
-            </div>
-
-            <p class="arch-note">
-              Tiện ích không đăng ký học phần hộ và không can thiệp bất kỳ dữ liệu nào trên cổng đào tạo CTU.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. CONNECTED 4-STEP TIMELINE -->
-      <section class="sec" id="cach-dung">
-        <div class="container">
-          <div class="reveal">
-            <div class="eyebrow">Bắt đầu nhanh</div>
-            <h2 class="sec-h2">Cài và đồng bộ trong chưa đầy 1 phút</h2>
-          </div>
-
-          <div class="timeline reveal">
-            <div class="tl-step">
-              <div class="tl-top"><span class="tl-num">01</span></div>
-              <h3>Cài Sổ Điểm Sync</h3>
-              <p>Thêm tiện ích chỉ đọc trên Chrome, Edge, Brave hoặc Cốc Cốc. <a href="https://microsoftedge.microsoft.com/addons/detail/meinpepnfmcmbhcccaghhgkningbpacb" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;text-decoration:none">Cài trên Edge &rarr;</a></p>
-            </div>
-
-            <div class="tl-step">
-              <div class="tl-top"><span class="tl-num">02</span></div>
-              <h3>Đăng nhập cổng CTU</h3>
-              <p>Đăng nhập bình thường tại dkmh.ctu.edu.vn như mọi ngày.</p>
-            </div>
-
-            <div class="tl-step">
-              <div class="tl-top"><span class="tl-num">03</span></div>
-              <h3>Bấm Đồng bộ</h3>
-              <p>Mở CTU Planner và kéo bảng điểm, KHHT, TKB về máy trong 1 bấm.</p>
-            </div>
-
-            <div class="tl-step">
-              <div class="tl-top"><span class="tl-num">04</span></div>
-              <h3>Mô phỏng &amp; Xếp lịch</h3>
-              <p>Thả thêm PDF cố vấn (chỉ 1 lần) để đủ môn tiên quyết và bắt đầu lên lịch.</p>
             </div>
           </div>
         </div>
@@ -526,43 +227,43 @@
                 </button>
                 <div class="faq-panel">
                   <div class="faq-panel-inner">
-                    <p>Không. Bạn đăng nhập trực tiếp trên cổng chính thức của trường. Tiện ích chỉ đọc dữ liệu khi bạn bấm Đồng bộ và lưu cục bộ trong IndexedDB trên trình duyệt của bạn.</p>
+                    <p>Không. Bạn tự đăng nhập trực tiếp trên cổng chính thức của trường. Tiện ích chỉ đọc dữ liệu khi bạn bấm Đồng bộ và lưu 100% cục bộ trong IndexedDB trên trình duyệt của bạn.</p>
                   </div>
                 </div>
               </div>
 
               <div class="faq-item">
                 <button type="button" class="faq-trigger" aria-expanded="false">
-                  <span>Tại sao cần nhập thêm file PDF Kế hoạch học tập của cố vấn?</span>
+                  <span>Đồng bộ lần sau khi có điểm thi mới có bị mất Thời khóa biểu đã lưu không?</span>
                   <span class="faq-plus" aria-hidden="true">+</span>
                 </button>
                 <div class="faq-panel">
                   <div class="faq-panel-inner">
-                    <p>Trang KHHT trên web trường không hiển thị môn tiên quyết và khung tín chỉ toàn khóa. Chỉ cần thả file PDF cố vấn 1 lần, các lần đồng bộ sau hệ thống tự gộp thông minh.</p>
+                    <p>Không bị mất. Hệ thống có cơ chế Smart Merge theo MSSV: khi bạn bấm đồng bộ lại để cập nhật điểm mới, toàn bộ Thời khóa biểu, phương án nháp và file PDF cố vấn đã lưu trước đó vẫn được giữ nguyên.</p>
                   </div>
                 </div>
               </div>
 
               <div class="faq-item">
                 <button type="button" class="faq-trigger" aria-expanded="false">
-                  <span>GPA tính trên app có khớp với bảng điểm của trường không?</span>
+                  <span>CTU Planner có tự động đăng ký học phần hộ không?</span>
                   <span class="faq-plus" aria-hidden="true">+</span>
                 </button>
                 <div class="faq-panel">
                   <div class="faq-panel-inner">
-                    <p>Có. Công thức tự tách học phần điều kiện (*) và loại điểm F khỏi ĐTB tích lũy (chỉ giữ F ở ĐTB học kỳ) đúng theo quy chế đào tạo CTU.</p>
+                    <p>Không. Tiện ích Sổ Điểm Sync chỉ hoạt động ở chế độ chỉ đọc (Read-Only) để lấy bảng điểm, kế hoạch học tập và lịch học về lưu cục bộ trên máy bạn. Ứng dụng tuyệt đối không tự đăng ký, hủy nhóm hay can thiệp vào hệ thống của trường.</p>
                   </div>
                 </div>
               </div>
 
               <div class="faq-item">
                 <button type="button" class="faq-trigger" aria-expanded="false">
-                  <span>Xếp lịch trên CTU Planner có tự đăng ký học phần hộ không?</span>
+                  <span>Mình dùng Chrome hoặc Cốc Cốc thì làm sao dùng dữ liệu thật?</span>
                   <span class="faq-plus" aria-hidden="true">+</span>
                 </button>
                 <div class="faq-panel">
                   <div class="faq-panel-inner">
-                    <p>Không. Công cụ chỉ đọc danh sách nhóm mở để bạn chọn phương án không trùng tiết, sau đó bạn tự chọn đúng mã nhóm đó trên cổng đăng ký chính thức của trường.</p>
+                    <p>Trong lúc chờ bản Chrome Web Store xét duyệt, bạn có thể mở Microsoft Edge có sẵn trên mọi máy Windows để đồng bộ 1 bấm (hoặc xuất file JSON từ Edge rồi nhập sang Chrome/Cốc Cốc/Điện thoại dùng thoải mái).</p>
                   </div>
                 </div>
               </div>
@@ -576,12 +277,12 @@
         <div class="container">
           <div class="cta-card reveal">
             <div class="cta-copy">
-              <h2>Thử ngay trước mùa đăng ký học phần</h2>
-              <p>Không cần tạo tài khoản, có sẵn bộ dữ liệu mẫu để bấm thử.</p>
+              <h2>Kiểm tra ngay GPA và điểm cần đạt cho kỳ thi này</h2>
+              <p>Không cần tạo tài khoản, có sẵn bộ dữ liệu mẫu ẩn danh để trải nghiệm ngay trên điện thoại và máy tính.</p>
             </div>
             <div class="cta-btns">
               <a class="btn btn-white" href="/app/">Mở CTU Planner &rarr;</a>
-              <a class="btn btn-ghost-white" href="#cach-dung">Cài tiện ích Sync</a>
+              <a class="btn btn-ghost-white" href="https://microsoftedge.microsoft.com/addons/detail/meinpepnfmcmbhcccaghhgkningbpacb" target="_blank" rel="noopener">Cài Sổ Điểm Sync</a>
             </div>
           </div>
 
@@ -592,7 +293,7 @@
             </a>
 
             <div class="footer-links">
-              <a href="/app/">Góp ý &amp; Ủng hộ</a>
+              <a href="/app/">Mở ứng dụng</a>
               <a href="/privacy">Chính sách quyền riêng tư</a>
             </div>
 
@@ -603,7 +304,7 @@
     </main>
 
     <!-- Lightbox Gallery Modal for Full Screenshots -->
-    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh giao diện thực tế">
+    <div class="lightbox" id="lightbox" data-lenis-prevent role="dialog" aria-modal="true" aria-label="Xem ảnh giao diện thực tế">
       <div class="lightbox-inner">
         <div class="lightbox-bar">
           <div class="lb-tabs" id="lb-tabs">
@@ -618,46 +319,144 @@
       </div>
     </div>
 
+    <script src="./vendor/lenis.min.js"></script>
     <script>
-      // 1. Scroll progress + active nav spy
+      // 0. Theme Sync Toggle (250ms smooth transition, zero white flash, shared 'ctu-planner-theme' key)
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let themeTimer = 0;
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      themeBtn?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const cur = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        const next = cur === 'dark' ? 'light' : 'dark';
+        if (!prefersReducedMotion) {
+          root.classList.add('theme-transitioning');
+          if (themeTimer) clearTimeout(themeTimer);
+          themeTimer = setTimeout(() => root.classList.remove('theme-transitioning'), 260);
+        }
+        root.setAttribute('data-theme', next);
+        try {
+          localStorage.setItem('ctu-planner-theme', next);
+        } catch (e) {}
+      });
+
+      // 1. Lenis Smooth Scroll + GPU scaleX progress bar + GPU sliding nav pill (zero layout reads per frame!)
       const progressBar = document.getElementById('scroll-progress');
+      const navShell = document.getElementById('nav-shell');
+      const navSlider = document.getElementById('nav-pill-slider');
       const navLinks = Array.from(document.querySelectorAll('.nav-pills a[data-sec]'));
       const spySections = navLinks.map((a) => document.getElementById(a.getAttribute('data-sec'))).filter(Boolean);
+      let sectionOffsets = [];
+      let navLinkPositions = [];
+      let maxScroll = 1;
+      let hoveredNavIdx = -1;
+      let activeNavIdx = -1;
 
-      function onScroll() {
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
-        if (progressBar) progressBar.style.width = pct + '%';
-
-        let activeId = '';
-        for (const s of spySections) {
-          if (window.scrollY >= s.offsetTop - 180) activeId = s.id;
+      function updateNavSlider() {
+        if (!navSlider) return;
+        const targetIdx = hoveredNavIdx >= 0 ? hoveredNavIdx : activeNavIdx;
+        if (targetIdx < 0 || targetIdx >= navLinkPositions.length) {
+          navSlider.classList.remove('visible');
+          return;
         }
-        navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('data-sec') === activeId));
+        navSlider.classList.add('visible');
+        navSlider.style.transform = `translate3d(${navLinkPositions[targetIdx]}px, 0, 0)`;
       }
-      window.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
 
-      // 2. Scroll reveal
+      function cacheMetrics() {
+        maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        sectionOffsets = spySections.map((s) => ({ id: s.id, top: s.offsetTop - 180 }));
+        navLinkPositions = navLinks.map((a) => Math.max(0, a.offsetLeft - 2));
+        updateNavSlider();
+      }
+      cacheMetrics();
+      window.addEventListener('resize', cacheMetrics, { passive: true });
+
+      navLinks.forEach((a, idx) => {
+        a.addEventListener('mouseenter', () => {
+          hoveredNavIdx = idx;
+          updateNavSlider();
+        });
+        a.addEventListener('mouseleave', () => {
+          hoveredNavIdx = -1;
+          updateNavSlider();
+        });
+      });
+
+      function applyScrollFrame(scrollY, progress) {
+        if (progressBar) {
+          progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+        }
+        document.body.classList.toggle('is-scrolled', scrollY > 24);
+        let activeId = '';
+        for (let i = 0; i < sectionOffsets.length; i++) {
+          if (scrollY >= sectionOffsets[i].top) activeId = sectionOffsets[i].id;
+        }
+        let nextActiveIdx = -1;
+        navLinks.forEach((a, idx) => {
+          const isMatch = a.getAttribute('data-sec') === activeId;
+          a.classList.toggle('active', isMatch);
+          if (isMatch) nextActiveIdx = idx;
+        });
+        if (nextActiveIdx !== activeNavIdx) {
+          activeNavIdx = nextActiveIdx;
+          updateNavSlider();
+        }
+      }
+
+      let lenisInstance = null;
+      if (typeof window.Lenis === 'function') {
+        lenisInstance = new window.Lenis({
+          autoRaf: true,
+          lerp: 0.09,
+          anchors: { offset: -88 },
+          allowNestedScroll: true,
+          respectReducedMotion: true,
+        });
+        lenisInstance.on('scroll', ({ scroll, progress }) => {
+          applyScrollFrame(scroll, progress);
+        });
+      } else {
+        window.addEventListener(
+          'scroll',
+          () => applyScrollFrame(window.scrollY, window.scrollY / maxScroll),
+          { passive: true }
+        );
+      }
+      applyScrollFrame(window.scrollY, window.scrollY / maxScroll);
+
+      // 2. Single Navbar + Hero Entrance + Below-Fold Scroll Reveal
+      const heroEnters = document.querySelectorAll('.hero-enter');
+      if (prefersReducedMotion) {
+        navShell?.classList.add('entered');
+        heroEnters.forEach((el) => el.classList.add('entered'));
+      } else {
+        setTimeout(() => {
+          navShell?.classList.add('entered');
+          heroEnters.forEach((el) => el.classList.add('entered'));
+        }, 20);
+      }
+
       const reveals = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window) {
+      if (!prefersReducedMotion && 'IntersectionObserver' in window) {
         const io = new IntersectionObserver(
           (entries) => {
             entries.forEach((e) => {
               if (e.isIntersecting) {
                 e.target.classList.add('visible');
                 io.unobserve(e.target);
+                setTimeout(cacheMetrics, 420);
               }
             });
           },
-          { threshold: 0.1 }
+          { threshold: 0.08 }
         );
         reveals.forEach((el) => io.observe(el));
       } else {
         reveals.forEach((el) => el.classList.add('visible'));
       }
 
-      // 3. Hero Widget 1: Live Animated What-If GPA (smooth rAF count + badge pop + flash)
+      // 3. Hero Widget 1: Live Animated What-If GPA (finite 16ms tween, zero idle loop)
       const simState = { ct177: 3.5, ct191: 3.0 };
       const gpaWidget = document.getElementById('hero-gpa-widget');
       const gpaEl = document.getElementById('hero-gpa');
@@ -665,22 +464,21 @@
       const donutEl = document.getElementById('hero-donut');
       const CIRC = 2 * Math.PI * 25;
       let displayedGpa = 0;
-      let gpaRaf = 0;
+      let gpaTimer = 0;
 
       function animateGpaTo(targetGpa, animateFlash) {
-        if (gpaRaf) cancelAnimationFrame(gpaRaf);
+        if (gpaTimer) clearInterval(gpaTimer);
         const startVal = displayedGpa;
-        const startTime = performance.now();
-        const dur = startVal === 0 ? 750 : 340;
+        const dur = prefersReducedMotion ? 0 : startVal === 0 ? 420 : 220;
 
         if (donutEl) {
           donutEl.style.strokeDashoffset = String(CIRC * (1 - targetGpa / 4));
-          donutEl.style.stroke = targetGpa >= 3.25 ? '#15803d' : '#2563eb';
+          donutEl.style.stroke = targetGpa >= 3.25 ? 'var(--positive)' : 'var(--accent)';
         }
 
-        if (animateFlash && targetGpa > startVal + 0.005 && gpaWidget) {
+        if (animateFlash && !prefersReducedMotion && targetGpa > startVal + 0.005 && gpaWidget) {
           gpaWidget.classList.add('flash-up');
-          setTimeout(() => gpaWidget.classList.remove('flash-up'), 420);
+          setTimeout(() => gpaWidget.classList.remove('flash-up'), 360);
         }
 
         if (rankEl) {
@@ -693,25 +491,31 @@
             ? `Giỏi (${delta.toFixed(2)})`
             : 'Giỏi';
           rankEl.classList.toggle('excellent', isUp);
-          if (animateFlash) {
+          if (animateFlash && !prefersReducedMotion) {
             rankEl.classList.add('pop');
-            setTimeout(() => rankEl.classList.remove('pop'), 240);
+            setTimeout(() => rankEl.classList.remove('pop'), 220);
           }
         }
 
-        function tick(now) {
-          const t = Math.min(1, (now - startTime) / dur);
+        if (dur === 0) {
+          displayedGpa = targetGpa;
+          if (gpaEl) gpaEl.textContent = targetGpa.toFixed(2);
+          return;
+        }
+
+        const startTime = performance.now();
+        gpaTimer = setInterval(() => {
+          const t = Math.min(1, (performance.now() - startTime) / dur);
           const eased = 1 - Math.pow(1 - t, 3);
           displayedGpa = startVal + (targetGpa - startVal) * eased;
           if (gpaEl) gpaEl.textContent = displayedGpa.toFixed(2);
-          if (t < 1) {
-            gpaRaf = requestAnimationFrame(tick);
-          } else {
+          if (t >= 1) {
+            clearInterval(gpaTimer);
+            gpaTimer = 0;
             displayedGpa = targetGpa;
             if (gpaEl) gpaEl.textContent = targetGpa.toFixed(2);
           }
-        }
-        gpaRaf = requestAnimationFrame(tick);
+        }, 16);
       }
 
       function updateHeroGpa(animateFlash) {
@@ -730,9 +534,9 @@
           });
         });
       });
-      setTimeout(() => updateHeroGpa(false), 180);
+      setTimeout(() => updateHeroGpa(false), 80);
 
-      // 4. Hero Widget 2: Draggable Pastel Timetable + FLIP Smooth Slide Animation + Conflict Detection
+      // 4. Hero Widget 3: Real Pointer Drag & Drop Timetable + FLIP Glide + Conflict Detection
       let ttOptimized = false;
       const ttBtn = document.getElementById('hero-tt-btn');
       const ttGrid = document.getElementById('hero-tt-grid');
@@ -744,20 +548,22 @@
         const blocks = Array.from(ttGrid.querySelectorAll('.mini-block'));
         const before = new Map(blocks.map((el) => [el, el.getBoundingClientRect()]));
         mutator();
-        blocks.forEach((el) => {
-          const prev = before.get(el);
-          const next = el.getBoundingClientRect();
-          if (!prev) return;
-          const dx = prev.left - next.left;
-          const dy = prev.top - next.top;
-          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-            el.style.transition = 'none';
-            el.style.transform = `translate(${dx}px, ${dy}px)`;
-            el.getBoundingClientRect();
-            el.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-            el.style.transform = '';
-          }
-        });
+        if (!prefersReducedMotion) {
+          blocks.forEach((el) => {
+            const prev = before.get(el);
+            const next = el.getBoundingClientRect();
+            if (!prev) return;
+            const dx = prev.left - next.left;
+            const dy = prev.top - next.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              el.style.transition = 'none';
+              el.style.transform = `translate(${dx}px, ${dy}px)`;
+              el.getBoundingClientRect();
+              el.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+              el.style.transform = '';
+            }
+          });
+        }
         recomputeTimetableStatus();
       }
 
@@ -787,37 +593,64 @@
         const freeDays = Math.max(0, 4 - activeDays);
         if (conflictNames.length > 0) {
           ttStatus.classList.add('conflict');
-          ttStatus.textContent = `⚠ Trùng tiết (${conflictNames[0]}) · Kéo môn sang ngày khác`;
+          ttStatus.textContent = `Trùng tiết (${conflictNames[0]}) · Kéo môn sang ngày khác`;
         } else {
           ttStatus.classList.remove('conflict');
           ttStatus.textContent = `✓ 0 trùng tiết · ${activeDays} ngày học · ${freeDays} ngày trống`;
         }
       }
 
+      // Smooth pointer-tracked drag (works across mouse, trackpad & touch like in /app/)
       ttGrid?.querySelectorAll('.mini-block').forEach((block) => {
-        block.addEventListener('dragstart', () => {
+        block.removeAttribute('draggable');
+        block.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
           draggedBlock = block;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          block.setPointerCapture(e.pointerId);
           block.classList.add('dragging');
-        });
-        block.addEventListener('dragend', () => {
-          block.classList.remove('dragging');
-          draggedBlock = null;
-          ttGrid.querySelectorAll('.mini-tt-col').forEach((c) => c.classList.remove('drag-over'));
-        });
-      });
+          block.style.transition = 'none';
 
-      ttGrid?.querySelectorAll('.mini-tt-col').forEach((col) => {
-        col.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          col.classList.add('drag-over');
-        });
-        col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
-        col.addEventListener('drop', (e) => {
-          e.preventDefault();
-          col.classList.remove('drag-over');
-          if (draggedBlock && draggedBlock.parentElement !== col) {
-            flipMove(() => col.appendChild(draggedBlock));
-          }
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+            block.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.02)`;
+            const cols = Array.from(ttGrid.querySelectorAll('.mini-tt-col'));
+            cols.forEach((col) => {
+              const r = col.getBoundingClientRect();
+              const over = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+              col.classList.toggle('drag-over', over);
+            });
+          };
+
+          const onUp = (ev) => {
+            block.removeEventListener('pointermove', onMove);
+            block.removeEventListener('pointerup', onUp);
+            block.removeEventListener('pointercancel', onUp);
+            block.classList.remove('dragging');
+            const cols = Array.from(ttGrid.querySelectorAll('.mini-tt-col'));
+            let targetCol = null;
+            cols.forEach((col) => {
+              const r = col.getBoundingClientRect();
+              if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+                targetCol = col;
+              }
+              col.classList.remove('drag-over');
+            });
+
+            block.style.transform = '';
+            block.style.transition = '';
+            if (targetCol && targetCol !== block.parentElement) {
+              flipMove(() => targetCol.appendChild(block));
+            }
+            draggedBlock = null;
+          };
+
+          block.addEventListener('pointermove', onMove);
+          block.addEventListener('pointerup', onUp);
+          block.addEventListener('pointercancel', onUp);
         });
       });
 
@@ -847,7 +680,7 @@
         });
       });
 
-      // 5. Hero Widget 3: Inertia Credit Bar + Live Pace Slider
+      // 5. Hero Widget 2: GPU scaleX Credit Bar + One-Time Count-Up
       const paceSlider = document.getElementById('hero-pace-slider');
       const paceVal = document.getElementById('hero-pace-val');
       const gradTerm = document.getElementById('hero-grad-term');
@@ -856,17 +689,21 @@
       const tcBarEl = document.getElementById('hero-tc-bar');
 
       setTimeout(() => {
-        if (tcBarEl) tcBarEl.style.width = '31%';
+        if (tcBarEl) tcBarEl.style.transform = 'scaleX(0.31)';
+        if (prefersReducedMotion) {
+          if (tcNumEl) tcNumEl.textContent = '52';
+          if (tcPctEl) tcPctEl.textContent = '31%';
+          return;
+        }
         const start = performance.now();
-        function tickTc(now) {
-          const t = Math.min(1, (now - start) / 750);
+        const tcTimer = setInterval(() => {
+          const t = Math.min(1, (performance.now() - start) / 420);
           const eased = 1 - Math.pow(1 - t, 3);
           if (tcNumEl) tcNumEl.textContent = String(Math.round(52 * eased));
           if (tcPctEl) tcPctEl.textContent = `${Math.round(31 * eased)}%`;
-          if (t < 1) requestAnimationFrame(tickTc);
-        }
-        requestAnimationFrame(tickTc);
-      }, 220);
+          if (t >= 1) clearInterval(tcTimer);
+        }, 16);
+      }, 120);
 
       let lastTermText = '';
       function updatePace(animatePop) {
@@ -890,25 +727,221 @@
       paceSlider?.addEventListener('input', () => updatePace(true));
       updatePace(false);
 
-      // 6. Bento Interactive Tabs
+      // 6. Bento Interactive Tabs + [L1] Frosted Dossier + [L2] Bezier Circuit Simulator + [L3] Viewport Auto-Play Micro-Demos
+      function setBentoGradeMode(mode) {
+        document.querySelectorAll('[data-bento-grade]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-bento-grade') === mode);
+        });
+        const simEl = document.getElementById('bento-grade-sim');
+        const compEl = document.getElementById('bento-grade-comp');
+        if (simEl) simEl.style.display = mode === 'sim' ? 'grid' : 'none';
+        if (compEl) compEl.style.display = mode === 'comp' ? 'grid' : 'none';
+      }
+
+      function setBentoTtStyle(styleName) {
+        document.querySelectorAll('[data-bento-tt-style]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-bento-tt-style') === styleName);
+        });
+        const stage = document.getElementById('bento-tt-stage');
+        if (stage) stage.setAttribute('data-tt-style', styleName);
+      }
+
+      document.querySelectorAll('[data-bento-tt-style]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bentoUserTookControl = true;
+          setBentoTtStyle(btn.getAttribute('data-bento-tt-style'));
+        });
+      });
+
+      let bentoUserTookControl = false;
+      const bentoSection = document.getElementById('trai-nghiem');
+      bentoSection?.addEventListener('pointerenter', () => {
+        bentoUserTookControl = true;
+      });
+      bentoSection?.addEventListener('pointerdown', () => {
+        bentoUserTookControl = true;
+      });
+
       document.querySelectorAll('[data-bento-grade]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const mode = btn.getAttribute('data-bento-grade');
-          document.querySelectorAll('[data-bento-grade]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          document.getElementById('bento-grade-sim').style.display = mode === 'sim' ? 'grid' : 'none';
-          document.getElementById('bento-grade-comp').style.display = mode === 'comp' ? 'grid' : 'none';
+          bentoUserTookControl = true;
+          setBentoGradeMode(btn.getAttribute('data-bento-grade'));
         });
       });
 
       document.querySelectorAll('[data-bento-tt]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const mode = btn.getAttribute('data-bento-tt');
-          document.querySelectorAll('[data-bento-tt]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          document.getElementById('bento-tt-open').style.display = mode === 'open' ? 'flex' : 'none';
-          document.getElementById('bento-tt-locked').style.display = mode === 'locked' ? 'flex' : 'none';
+          bentoUserTookControl = true;
+          setBentoTtMode(btn.getAttribute('data-bento-tt'));
         });
+      });
+
+      // [L3] Finite Auto-Play Micro-Demos with true FLIP card flight for Bento Kanban
+      let bentoAutoRan = false;
+      function setMiniKanbanBalanced(balanced) {
+        const col1 = document.getElementById('bento-mk-col1');
+        const col2 = document.getElementById('bento-mk-col2');
+        const pill1 = document.getElementById('bento-mk-pill1');
+        const pill2 = document.getElementById('bento-mk-pill2');
+        const bar1 = document.getElementById('bento-mk-bar1');
+        const bar2 = document.getElementById('bento-mk-bar2');
+        const movable = document.getElementById('bento-mk-movable');
+        const statusEl = document.getElementById('bento-mk-status');
+        const btnEl = document.getElementById('bento-mk-btn');
+        if (!col1 || !col2 || !pill1 || !pill2 || !bar1 || !bar2 || !movable) return;
+
+        // Capture BEFORE rects for smooth FLIP flight across columns
+        const allCards = Array.from(document.querySelectorAll('#bento-mini-kanban .mk-card'));
+        const beforeRects = new Map(allCards.map((el) => [el, el.getBoundingClientRect()]));
+
+        if (balanced) {
+          col1.appendChild(movable);
+          movable.classList.remove('lifted');
+          col2.classList.remove('overload');
+          pill1.textContent = '17 / 20 TC';
+          pill2.textContent = '18 / 20 TC';
+          pill2.classList.remove('over');
+          bar1.style.transform = 'scaleX(0.85)';
+          bar2.style.transform = 'scaleX(0.9)';
+          bar2.style.background = 'var(--accent)';
+          if (statusEl) statusEl.textContent = '✓ Đã cân bằng ≤ 20 TC/kỳ';
+          if (btnEl) btnEl.textContent = '↺ Xem lại trạng thái quá tải';
+        } else {
+          col2.insertBefore(movable, col2.lastElementChild);
+          movable.classList.add('lifted');
+          col2.classList.add('overload');
+          pill1.textContent = '14 / 20 TC';
+          pill2.textContent = '21 / 20 TC';
+          pill2.classList.add('over');
+          bar1.style.transform = 'scaleX(0.7)';
+          bar2.style.transform = 'scaleX(1)';
+          bar2.style.background = 'var(--negative)';
+          if (statusEl) statusEl.textContent = 'HK3 quá tải 21 / 20 TC';
+          if (btnEl) btnEl.textContent = 'Sắp xếp ngay';
+        }
+
+        if (!prefersReducedMotion) {
+          allCards.forEach((el) => {
+            const prev = beforeRects.get(el);
+            const next = el.getBoundingClientRect();
+            if (!prev) return;
+            const dx = prev.left - next.left;
+            const dy = prev.top - next.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              const tilt = el === movable ? (dx > 0 ? -3 : 3) : 0;
+              el.style.transition = 'none';
+              el.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${tilt}deg) scale(${el === movable ? 1.04 : 1})`;
+              el.style.zIndex = el === movable ? '12' : '';
+              el.getBoundingClientRect();
+              el.style.transition = 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)';
+              el.style.transform = '';
+              setTimeout(() => {
+                el.style.zIndex = '';
+              }, 470);
+            }
+          });
+        }
+      }
+
+      document.getElementById('bento-mk-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        bentoUserTookControl = true;
+        const col1 = document.getElementById('bento-mk-col1');
+        const movable = document.getElementById('bento-mk-movable');
+        const isBalanced = movable && col1 && movable.parentElement === col1;
+        setMiniKanbanBalanced(!isBalanced);
+      });
+
+      if (!prefersReducedMotion && 'IntersectionObserver' in window && bentoSection) {
+        const bentoIo = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting && !bentoAutoRan) {
+                bentoAutoRan = true;
+                bentoIo.disconnect();
+                setTimeout(() => {
+                  if (!bentoUserTookControl) setBentoGradeMode('comp');
+                }, 900);
+                setTimeout(() => {
+                  if (!bentoUserTookControl) setMiniKanbanBalanced(true);
+                }, 1500);
+                setTimeout(() => {
+                  if (!bentoUserTookControl) setBentoTtStyle('carbon');
+                }, 2200);
+              }
+            });
+          },
+          { threshold: 0.3 }
+        );
+        bentoIo.observe(bentoSection);
+      }
+
+      // [L1] Frosted Academic Dossier 3D Fan-Out Controller
+      const dossierShowcase = document.getElementById('dossier-showcase');
+      const dossierStage = document.getElementById('dossier-stage');
+      const dossierToggleBtn = document.getElementById('dossier-toggle-btn');
+      const dossierCover = document.getElementById('dossier-cover');
+      let dossierPinnedOpen = false;
+
+      function syncDossierUi(open) {
+        dossierShowcase?.classList.toggle('open', open);
+        dossierToggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (dossierToggleBtn) {
+          dossierToggleBtn.textContent = open ? 'Đóng sổ hướng dẫn' : 'Mở sổ hướng dẫn (4 bước)';
+        }
+      }
+
+      dossierToggleBtn?.addEventListener('click', () => {
+        dossierPinnedOpen = !dossierPinnedOpen;
+        syncDossierUi(dossierPinnedOpen);
+      });
+      dossierCover?.addEventListener('click', () => {
+        dossierPinnedOpen = !dossierPinnedOpen;
+        syncDossierUi(dossierPinnedOpen);
+      });
+      dossierCover?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          dossierPinnedOpen = !dossierPinnedOpen;
+          syncDossierUi(dossierPinnedOpen);
+        }
+      });
+      dossierStage?.addEventListener('pointerenter', () => {
+        if (!dossierPinnedOpen) dossierShowcase?.classList.add('open');
+      });
+      dossierStage?.addEventListener('pointerleave', () => {
+        if (!dossierPinnedOpen) dossierShowcase?.classList.remove('open');
+      });
+
+      // [L2] Local-First Bezier Data Pulse & External Cloud Circuit-Breaker Simulator
+      const archSimBtn = document.getElementById('arch-sim-btn');
+      const flowDiagram = document.getElementById('flow-diagram');
+      const flowPhaseLabel = document.getElementById('flow-phase-label');
+      const flowLocalStatus = document.getElementById('flow-local-status');
+      const blockedBranch = document.getElementById('blocked-branch');
+      const blockedBadge = document.getElementById('blocked-badge');
+      let archSimRunning = false;
+
+      archSimBtn?.addEventListener('click', () => {
+        if (archSimRunning) return;
+        archSimRunning = true;
+        flowDiagram?.classList.remove('pulse-done');
+        flowDiagram?.classList.add('pulsing');
+        blockedBranch?.classList.add('tripped');
+        if (archSimBtn) archSimBtn.textContent = 'Đang truyền gói D5050A0 cục bộ...';
+        if (flowPhaseLabel) flowPhaseLabel.textContent = 'Đọc D5050A0 → Lọc môn (*) & (M)';
+        if (blockedBadge) blockedBadge.textContent = '✕ Đã khóa nhánh mạng ngoài · 0 byte rò rỉ';
+
+        setTimeout(() => {
+          flowDiagram?.classList.remove('pulsing');
+          flowDiagram?.classList.add('pulse-done');
+          if (flowPhaseLabel) flowPhaseLabel.textContent = '✓ Đã lưu 100% vào IndexedDB';
+          if (flowLocalStatus) {
+            flowLocalStatus.textContent = 'Đã nhận gói bảng điểm & KHHT (0 request gửi ra máy chủ ngoài)';
+          }
+          if (archSimBtn) archSimBtn.textContent = 'Mô phỏng lại 1 lần bấm Đồng bộ';
+          archSimRunning = false;
+        }, prefersReducedMotion ? 120 : 820);
       });
 
       // 7. FAQ Accordion
@@ -923,20 +956,25 @@
             item.classList.add('open');
             item.querySelector('.faq-trigger')?.setAttribute('aria-expanded', 'true');
           }
+          setTimeout(cacheMetrics, 280);
         });
       });
 
-      // 8. Screenshot Gallery Lightbox
+      // 8. Screenshot Gallery Lightbox (stops Lenis wheel scroll behind modal)
       const lightbox = document.getElementById('lightbox');
       const lbImg = document.getElementById('lightbox-img');
-      document.getElementById('open-gallery-btn')?.addEventListener('click', () => {
+      function openLightbox() {
         lightbox?.classList.add('open');
-      });
-      document.getElementById('lightbox-close')?.addEventListener('click', () => {
+        lenisInstance?.stop();
+      }
+      function closeLightbox() {
         lightbox?.classList.remove('open');
-      });
+        lenisInstance?.start();
+      }
+      document.getElementById('open-gallery-btn')?.addEventListener('click', openLightbox);
+      document.getElementById('lightbox-close')?.addEventListener('click', closeLightbox);
       lightbox?.addEventListener('click', (e) => {
-        if (e.target === lightbox) lightbox.classList.remove('open');
+        if (e.target === lightbox) closeLightbox();
       });
       document.querySelectorAll('.lb-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -947,7 +985,7 @@
         });
       });
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') lightbox?.classList.remove('open');
+        if (e.key === 'Escape') closeLightbox();
       });
     </script>
   </body>

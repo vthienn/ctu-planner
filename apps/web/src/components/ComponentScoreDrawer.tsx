@@ -279,7 +279,7 @@ export function ComponentScoreDrawer({
                 onClose();
               }}
               className="h-10 w-full rounded-[10px] text-[13px] font-semibold text-white"
-              style={{ background: 'linear-gradient(90deg, #1D4ED8, #2563EB)' }}
+              style={{ background: 'var(--btn-primary-bg)' }}
             >
               Đưa điểm ({calc.earnedWeightedScore.toFixed(1)}) vào mô phỏng GPA
             </button>
@@ -344,7 +344,7 @@ export function ComponentScoreDrawer({
                 onClose();
               }}
               className="mt-4 h-10 w-full rounded-[10px] text-[13px] font-semibold text-white"
-              style={{ background: 'linear-gradient(90deg, #1D4ED8, #2563EB)' }}
+              style={{ background: 'var(--btn-primary-bg)' }}
             >
               Đưa mức tối đa ({calc.maxPossibleScore10.toFixed(1)}) vào mô phỏng GPA
             </button>

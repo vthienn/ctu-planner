@@ -6,9 +6,10 @@ import { EASE_OUT } from './animate-ui/primitives';
 export function EstimateBadge({ label = 'Ước tính' }: { label?: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-[6px] px-2 py-0.5 text-[12px] font-medium"
+      className="inline-flex items-center rounded-[7px] border px-2 py-0.5 text-[11.5px] font-semibold"
       style={{
         backgroundColor: 'var(--warning-soft)',
+        borderColor: 'var(--warning-border)',
         color: 'var(--warning)',
       }}
     >
@@ -32,23 +33,26 @@ export function EmptyState({
 }) {
   return (
     <div
-      className="rounded-[12px] border p-8 text-left"
+      className="rounded-[16px] border p-7 text-left"
       style={{
         backgroundColor: 'var(--bg-card)',
         borderColor: 'var(--hairline)',
+        boxShadow: 'var(--shadow-sm)',
       }}
     >
-      <h2 className="text-[16px] font-medium text-[var(--text-primary)]">{title}</h2>
-      <p className="mt-2 max-w-[60ch] text-[14px] text-[var(--text-secondary)]">{description}</p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <h2 className="text-[16px] font-bold tracking-[-0.015em] text-[var(--text-primary)]">{title}</h2>
+      <p className="mt-1.5 max-w-[60ch] text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+        {description}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center gap-2.5">
         {actionLabel && onAction ? (
           <button
             type="button"
             onClick={onAction}
-            className="h-10 rounded-[8px] px-4 text-[14px] font-medium transition-colors"
+            className="h-10 rounded-[10px] px-4 text-[13.5px] font-semibold text-white"
             style={{
-              backgroundColor: 'var(--accent)',
-              color: 'var(--accent-ink)',
+              background: 'var(--btn-primary-bg)',
+              boxShadow: 'var(--btn-primary-shadow)',
             }}
           >
             {actionLabel}
@@ -60,16 +64,13 @@ export function EmptyState({
   );
 }
 
-/**
- * Static loading placeholder — strictly no shimmer or animate-pulse (design.md §5.11).
- */
 export function StaticLoadingPlaceholder({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Đang tải dữ liệu">
+    <div className="space-y-3" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="h-10 rounded-[8px]"
+          className="h-12 rounded-[12px]"
           style={{ backgroundColor: 'var(--bg-raised)' }}
         />
       ))}
@@ -89,39 +90,32 @@ export function ErrorBanner({
   return (
     <motion.div
       role="alert"
-      initial={{ opacity: 0, y: -10, scale: 0.99 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -6, scale: 0.99 }}
-      transition={{ duration: 0.24, ease: EASE_OUT }}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border px-4 py-3 text-[13px]"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
+      className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border px-4 py-3 text-[13px]"
       style={{
         backgroundColor: 'var(--negative-soft)',
-        borderColor: 'var(--negative)',
+        borderColor: 'var(--negative-border)',
         color: 'var(--text-primary)',
       }}
     >
-      <div className="flex items-start gap-2">
-        <motion.span
-          initial={{ rotate: 0 }}
-          animate={{ rotate: [0, -10, 10, -5, 0] }}
-          transition={{ duration: 0.42, delay: 0.08 }}
-          className="mt-0.5 inline-flex shrink-0"
-        >
-          <AlertTriangle className="h-4 w-4" style={{ color: 'var(--negative)' }} strokeWidth={1.5} />
-        </motion.span>
-        <span>{message}</span>
+      <div className="flex items-start gap-2.5">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--negative)' }} strokeWidth={1.7} />
+        <span className="leading-relaxed">{message}</span>
       </div>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-3 text-[13px] font-medium"
+          className="inline-flex h-8.5 items-center gap-1.5 rounded-[9px] border px-3 text-[12.5px] font-semibold hover:bg-[var(--bg-raised)]"
           style={{
             backgroundColor: 'var(--bg-card)',
             borderColor: 'var(--hairline-strong)',
           }}
         >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.7} />
           {retryLabel}
         </button>
       ) : null}
@@ -132,14 +126,15 @@ export function ErrorBanner({
 export function InfoBanner({ children }: { children: ReactNode }) {
   return (
     <div
-      className="flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-[13px] text-[var(--text-secondary)]"
+      className="flex items-start gap-2.5 rounded-[14px] border px-4 py-3 text-[13px] text-[var(--text-secondary)]"
       style={{
         backgroundColor: 'var(--bg-card)',
         borderColor: 'var(--hairline)',
+        boxShadow: 'var(--shadow-xs)',
       }}
     >
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
-      <div className="min-w-0 flex-1">{children}</div>
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={1.7} />
+      <div className="min-w-0 flex-1 leading-relaxed">{children}</div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -21,31 +21,36 @@ import { DEFAULT_REGULATIONS, score10ToLetter } from '@ctu-planner/regulations';
 import { formatTermLabel, type LetterGrade } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
 import { ComponentScoreDrawer } from '../components/ComponentScoreDrawer';
+import { InlineCourseMorphCalculator } from '../components/InlineCourseMorphCalculator';
 import {
+  GlidePillTabs,
+  GpaBandMeter,
+  MechanicalOdometer,
+} from '../components/CreativeAcademicWidgets';
+import {
+  DUR_BASE,
   EASE_OUT,
   MotionHighlightPill,
-  PROGRESS_EASE,
   SlidingNumber,
   SPRING_SNAPPY,
 } from '../components/animate-ui/primitives';
-import { emitParticlesAroundElement } from '../components/animate-ui/particles';
-import { BorderBeam, SpotlightCard } from '../components/animate-ui/effects';
 
 function getGradeBadgeStyle(letter?: LetterGrade): { bg: string; color: string } {
   switch (letter) {
     case 'A':
-      return { bg: 'var(--positive-soft)', color: 'var(--positive)' };
+      return { bg: 'var(--grade-a-bg)', color: 'var(--grade-a-fg)' };
     case 'B+':
-      return { bg: '#E0F2FE', color: '#0284C7' };
+      return { bg: 'var(--grade-bp-bg)', color: 'var(--grade-bp-fg)' };
     case 'B':
-      return { bg: 'var(--accent-soft)', color: 'var(--accent)' };
+      return { bg: 'var(--grade-b-bg)', color: 'var(--grade-b-fg)' };
     case 'C+':
     case 'C':
-      return { bg: 'var(--warning-soft)', color: 'var(--warning)' };
+      return { bg: 'var(--grade-c-bg)', color: 'var(--grade-c-fg)' };
     case 'D+':
     case 'D':
+      return { bg: 'var(--grade-d-bg)', color: 'var(--grade-d-fg)' };
     case 'F':
-      return { bg: 'var(--negative-soft)', color: 'var(--negative)' };
+      return { bg: 'var(--grade-f-bg)', color: 'var(--grade-f-fg)' };
     default:
       return { bg: 'var(--bg-raised)', color: 'var(--text-muted)' };
   }
@@ -53,45 +58,10 @@ function getGradeBadgeStyle(letter?: LetterGrade): { bg: string; color: string }
 
 function getClassBadgeStyle(name: string): { bg: string; color: string } {
   const lower = name.toLowerCase();
-  if (lower.includes('xuất sắc')) return { bg: 'var(--purple-soft)', color: 'var(--purple)' };
+  if (lower.includes('xuất sắc')) return { bg: 'var(--teal-soft)', color: 'var(--teal)' };
   if (lower.includes('giỏi')) return { bg: 'var(--accent-soft)', color: 'var(--accent)' };
   if (lower.includes('khá')) return { bg: 'var(--warning-soft)', color: 'var(--warning)' };
   return { bg: 'var(--bg-raised)', color: 'var(--text-secondary)' };
-}
-
-function SimGpaDonut({ value }: { value: number }) {
-  const ratio = Math.max(0, Math.min(1, value / 4));
-  const size = 62;
-  const stroke = 6;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const targetOffset = circumference * (1 - ratio);
-
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0 -rotate-90" aria-hidden="true">
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="var(--bg-raised)"
-        strokeWidth={stroke}
-      />
-      <motion.circle
-        cx={size / 2}
-        cy={size / 2}
-        r={radius}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        initial={{ strokeDashoffset: circumference }}
-        animate={{ strokeDashoffset: targetOffset }}
-        transition={{ duration: 0.9, ease: PROGRESS_EASE }}
-      />
-    </svg>
-  );
 }
 
 export function GradesView() {
@@ -107,6 +77,7 @@ export function GradesView() {
 
   const [subTab, setSubTab] = useState<'ledger' | 'target'>('ledger');
   const [termFilter, setTermFilter] = useState<string>('all');
+  const [inlineMorphKey, setInlineMorphKey] = useState<string | null>(null);
   const [drawerCourse, setDrawerCourse] = useState<{
     termKey: string;
     courseCode: string;
@@ -185,83 +156,23 @@ export function GradesView() {
       ? creditMix.customPlan
       : creditMix.options.find((o) => o.id === selectedMixId) ?? creditMix.options[0];
 
-  const simCardRef = useRef<HTMLDivElement>(null);
-  const customCardRef = useRef<HTMLDivElement>(null);
-  const [simCelebrateKey, setSimCelebrateKey] = useState(0);
-  const [customCelebrateKey, setCustomCelebrateKey] = useState(0);
-  const prevSimGpaRef = useRef(simGpa.cumulativeGpa4);
-  const prevReachedTargetRef = useRef<boolean | null>(null);
-
-  useEffect(() => {
-    const prev = prevSimGpaRef.current;
-    const cur = simGpa.cumulativeGpa4;
-    prevSimGpaRef.current = cur;
-    if (!simGpa.hasSimulation) return;
-    if ((prev < 3.2 && cur >= 3.2) || (prev < 3.6 && cur >= 3.6)) {
-      setSimCelebrateKey((k) => k + 1);
-      emitParticlesAroundElement(simCardRef.current, 'milestone');
-    }
-  }, [simGpa.cumulativeGpa4, simGpa.hasSimulation]);
-
-  const customReachedTarget = Boolean(
-    creditMix.customPlan && creditMix.customPlan.projectedGpa4 + 1e-6 >= targetGpa
-  );
-  useEffect(() => {
-    if (prevReachedTargetRef.current === false && customReachedTarget) {
-      setCustomCelebrateKey((k) => k + 1);
-      emitParticlesAroundElement(customCardRef.current, 'milestone');
-    }
-    prevReachedTargetRef.current = customReachedTarget;
-  }, [customReachedTarget]);
-
   const baseClassStyle = getClassBadgeStyle(baseGpa.classification.name);
   const simClassStyle = getClassBadgeStyle(simGpa.classification.name);
 
   return (
     <div className="space-y-5">
-      {/* 3. Sub-header Row: Segmented Tabs + Term Filter Dropdown */}
+      {/* 3. Sub-header Row: Dual-Layer Glide Pill Tabs + Term Filter Dropdown */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="inline-flex items-center rounded-[12px] border p-1"
-          style={{ backgroundColor: 'var(--bg-raised)', borderColor: 'var(--hairline)' }}
-          role="tablist"
-          aria-label="Chế độ xem Điểm và GPA"
-        >
-          {(
-            [
-              { id: 'ledger', label: 'Bảng điểm & mô phỏng' },
-              { id: 'target', label: 'Điểm mục tiêu' },
-            ] as const
-          ).map((tab) => {
-            const active = subTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSubTab(tab.id)}
-                className="relative h-8 rounded-[9px] px-3.5 text-[13px] transition-colors"
-                style={{
-                  color: active ? 'var(--accent)' : 'var(--text-muted)',
-                  fontWeight: active ? 600 : 500,
-                }}
-              >
-                {active ? (
-                  <MotionHighlightPill
-                    layoutId="grades-subtab-pill"
-                    className="rounded-[9px]"
-                    style={{
-                      backgroundColor: 'var(--bg-card)',
-                      boxShadow: 'var(--shadow-sm)',
-                    }}
-                  />
-                ) : null}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <GlidePillTabs
+          groupId="grades-subtab"
+          ariaLabel="Chế độ xem Điểm và GPA"
+          value={subTab}
+          onChange={setSubTab}
+          options={[
+            { id: 'ledger', label: 'Bảng điểm & mô phỏng' },
+            { id: 'target', label: 'Điểm mục tiêu' },
+          ]}
+        />
 
         {subTab === 'ledger' ? (
           <div className="relative inline-flex items-center">
@@ -299,7 +210,7 @@ export function GradesView() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2, ease: EASE_OUT }}
+            transition={{ duration: DUR_BASE, ease: EASE_OUT }}
             className="grid grid-cols-1 gap-5 xl:grid-cols-12"
           >
             {/* Left 8/12: Semester Tables */}
@@ -366,7 +277,176 @@ export function GradesView() {
                     </div>
                   ) : null}
 
-                  <div className="overflow-x-auto">
+                  {/* Mobile Compact Course Cards (< 768px) — zero horizontal scrolling */}
+                  <div className="divide-y md:hidden" style={{ borderColor: 'var(--hairline)' }}>
+                    {term.items.map((item) => {
+                      const key = `${term.termKey}:${item.courseCode}`;
+                      const canSimulate =
+                        item.credits > 0 &&
+                        (!item.letter || item.isSimulated) &&
+                        item.specialGrade !== 'M' &&
+                        item.specialGrade !== 'W';
+                      const gradeStyle = getGradeBadgeStyle(item.letter);
+
+                      return (
+                        <div
+                          key={`mob-${key}`}
+                          className="p-4 space-y-2.5"
+                          style={{
+                            backgroundColor: item.isSimulated ? 'var(--warning-soft)' : undefined,
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-2.5">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono-num text-[12.5px] font-bold text-[var(--accent)]">
+                                  {item.courseCode}
+                                </span>
+                                <span className="font-mono-num text-[11.5px] text-[var(--text-muted)]">
+                                  {item.credits} TC
+                                </span>
+                                {item.isSimulated ? (
+                                  <span
+                                    className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                    style={{ backgroundColor: 'var(--highlight-pill-bg)', color: 'var(--warning)' }}
+                                  >
+                                    Dự kiến
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="mt-0.5 text-[13.5px] font-semibold leading-snug text-[var(--text-primary)]">
+                                {item.courseName}
+                              </div>
+                              {item.isCondition ? (
+                                <span className="text-[11px] text-[var(--text-muted)]">
+                                  Không tính vào TB tích lũy
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              {item.score10 !== undefined && !canSimulate ? (
+                                <span className="font-mono-num text-[13px] font-semibold text-[var(--text-secondary)]">
+                                  {item.score10.toFixed(1)}
+                                </span>
+                              ) : null}
+                              {item.letter ? (
+                                <span
+                                  className="font-mono-num inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
+                                  style={{ backgroundColor: gradeStyle.bg, color: gradeStyle.color }}
+                                >
+                                  {item.letter}
+                                </span>
+                              ) : item.specialGrade ? (
+                                <span
+                                  className="font-mono-num inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
+                                  style={
+                                    item.specialGrade === 'M'
+                                      ? { backgroundColor: 'var(--grade-a-bg)', color: 'var(--grade-a-fg)' }
+                                      : { backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }
+                                  }
+                                >
+                                  {item.specialGrade}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          {(canSimulate || item.credits > 0) ? (
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                              {canSimulate ? (
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {(['A', 'B+', 'B', 'C+', 'C'] as const).map((lg) => {
+                                    const picked = item.isSimulated && item.letter === lg;
+                                    return (
+                                      <button
+                                        key={lg}
+                                        type="button"
+                                        onClick={() =>
+                                          setWhatIfGrade(key, picked ? null : { letter: lg })
+                                        }
+                                        className="font-mono-num min-h-[34px] min-w-[36px] rounded-[8px] border px-2 text-[12px] font-bold transition-colors"
+                                        style={
+                                          picked
+                                            ? {
+                                                backgroundColor: 'var(--accent)',
+                                                borderColor: 'var(--accent)',
+                                                color: '#FFFFFF',
+                                              }
+                                            : {
+                                                backgroundColor: 'var(--bg-card)',
+                                                borderColor: 'var(--hairline-strong)',
+                                                color: 'var(--text-secondary)',
+                                              }
+                                        }
+                                      >
+                                        {lg}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : (
+                                <span className="font-mono-num text-[12px] text-[var(--text-muted)]">
+                                  Thang 4: {item.gpa4 !== undefined ? item.gpa4.toFixed(1) : '--'}
+                                </span>
+                              )}
+
+                              {item.credits > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (canSimulate) {
+                                      setInlineMorphKey((cur) => (cur === key ? null : key));
+                                    } else {
+                                      setDrawerCourse({
+                                        termKey: term.termKey,
+                                        courseCode: item.courseCode,
+                                        courseName: item.courseName,
+                                      });
+                                    }
+                                  }}
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[9px] border px-3 text-[12px] font-semibold"
+                                  style={{
+                                    borderColor: inlineMorphKey === key ? 'var(--accent)' : 'var(--hairline-strong)',
+                                    backgroundColor: inlineMorphKey === key ? 'var(--accent-soft)' : 'var(--bg-card)',
+                                    color: inlineMorphKey === key ? 'var(--accent)' : 'var(--text-primary)',
+                                  }}
+                                >
+                                  <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
+                                  {inlineMorphKey === key ? 'Thu gọn' : 'Tính điểm thi'}
+                                </button>
+                              ) : null}
+                            </div>
+                          ) : null}
+
+                          <AnimatePresence initial={false}>
+                            {inlineMorphKey === key ? (
+                              <InlineCourseMorphCalculator
+                                key={`mob-morph-${key}`}
+                                courseCode={item.courseCode}
+                                courseName={item.courseName}
+                                initialComponents={courseComponents[item.courseCode]}
+                                onSaveComponents={setCourseComponents}
+                                onApplyWhatIf={(score10, letter) => setWhatIfGrade(key, { score10, letter })}
+                                onOpenFullDrawer={() => {
+                                  setInlineMorphKey(null);
+                                  setDrawerCourse({
+                                    termKey: term.termKey,
+                                    courseCode: item.courseCode,
+                                    courseName: item.courseName,
+                                  });
+                                }}
+                                onClose={() => setInlineMorphKey(null)}
+                              />
+                            ) : null}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop 7-Column Precision Table (>= 768px) */}
+                  <div className="hidden overflow-x-auto md:block">
                     <table className="w-full min-w-[660px] text-[13px]">
                       <thead>
                         <tr
@@ -392,150 +472,195 @@ export function GradesView() {
                             item.specialGrade !== 'W';
                           const simVal = whatIf[key];
                           const gradeStyle = getGradeBadgeStyle(item.letter);
+                          const isInlineOpen = inlineMorphKey === key;
 
                           return (
-                            <tr
-                              key={key}
-                              className="border-b transition-colors last:border-b-0 hover:bg-[var(--bg-page)]"
-                              style={{
-                                borderColor: 'var(--hairline)',
-                                backgroundColor: item.isSimulated ? 'var(--warning-soft)' : undefined,
-                              }}
-                            >
-                              <td className="tabular-nums px-5 py-3 font-semibold text-[var(--text-primary)]">
-                                {item.courseCode}
-                              </td>
-                              <td className="px-3 py-3 text-[var(--text-primary)]">
-                                <div className="font-medium leading-snug">{item.courseName}</div>
-                                {item.isCondition ? (
-                                  <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
-                                    Không tính vào TB tích lũy
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="tabular-nums px-3 py-3 text-right text-[var(--text-secondary)]">
-                                {item.credits}
-                              </td>
-                              <td className="tabular-nums px-3 py-3 text-right">
-                                {canSimulate ? (
-                                  <div className="inline-flex flex-col items-end">
-                                    <input
-                                      type="number"
-                                      step="0.1"
-                                      min={0}
-                                      max={10}
-                                      placeholder="--"
-                                      aria-label={`Điểm dự kiến cho ${item.courseCode}`}
-                                      value={simVal?.score10 ?? ''}
-                                      onChange={(e) => {
-                                        const raw = e.target.value;
-                                        if (raw === '') {
-                                          setWhatIfGrade(key, null);
+                            <Fragment key={key}>
+                              <tr
+                                className="border-b transition-colors last:border-b-0 hover:bg-[var(--bg-page)]"
+                                style={{
+                                  borderColor: 'var(--hairline)',
+                                  backgroundColor: item.isSimulated ? 'var(--warning-soft)' : undefined,
+                                }}
+                              >
+                                <td className="tabular-nums px-5 py-3 font-semibold text-[var(--text-primary)]">
+                                  {item.courseCode}
+                                </td>
+                                <td className="px-3 py-3 text-[var(--text-primary)]">
+                                  <div className="font-medium leading-snug">{item.courseName}</div>
+                                  {item.isCondition ? (
+                                    <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
+                                      Không tính vào TB tích lũy
+                                    </span>
+                                  ) : null}
+                                </td>
+                                <td className="tabular-nums px-3 py-3 text-right text-[var(--text-secondary)]">
+                                  {item.credits}
+                                </td>
+                                <td className="tabular-nums px-3 py-3 text-right">
+                                  {canSimulate ? (
+                                    <div className="inline-flex flex-col items-end">
+                                      <input
+                                        type="number"
+                                        step="0.1"
+                                        min={0}
+                                        max={10}
+                                        placeholder="--"
+                                        aria-label={`Điểm dự kiến cho ${item.courseCode}`}
+                                        value={simVal?.score10 ?? ''}
+                                        onChange={(e) => {
+                                          const raw = e.target.value;
+                                          if (raw === '') {
+                                            setWhatIfGrade(key, null);
+                                          } else {
+                                            const num = Math.max(0, Math.min(10, Number(raw)));
+                                            setWhatIfGrade(key, {
+                                              score10: num,
+                                              letter: score10ToLetter(num),
+                                            });
+                                          }
+                                        }}
+                                        className="tabular-nums h-8 w-[68px] rounded-[8px] border border-dashed px-2 text-right text-[13px] font-semibold"
+                                        style={
+                                          item.isSimulated
+                                            ? {
+                                                borderColor: '#F59E0B',
+                                                color: 'var(--warning)',
+                                                backgroundColor: 'var(--highlight-pill-bg)',
+                                              }
+                                            : {
+                                                borderColor: 'var(--hairline-strong)',
+                                                color: 'var(--text-primary)',
+                                                backgroundColor: 'var(--bg-page)',
+                                              }
+                                        }
+                                      />
+                                      {item.isSimulated ? (
+                                        <span
+                                          className="mt-0.5 text-[10px] font-semibold"
+                                          style={{ color: 'var(--warning)' }}
+                                        >
+                                          Dự kiến
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  ) : item.score10 !== undefined ? (
+                                    <span className="font-medium text-[var(--text-primary)]">
+                                      {item.score10.toFixed(1)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[var(--text-muted)]">--</span>
+                                  )}
+                                </td>
+                                <td className="px-3 py-3 text-center">
+                                  {item.letter ? (
+                                    <span
+                                      className="tabular-nums inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
+                                      style={{ backgroundColor: gradeStyle.bg, color: gradeStyle.color }}
+                                    >
+                                      {item.letter}
+                                    </span>
+                                  ) : item.specialGrade ? (
+                                    <span
+                                      className="tabular-nums inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
+                                      style={
+                                        item.specialGrade === 'M'
+                                          ? { backgroundColor: 'var(--grade-a-bg)', color: 'var(--grade-a-fg)' }
+                                          : { backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }
+                                      }
+                                      title={
+                                        item.specialGrade === 'M'
+                                          ? 'Miễn học phần'
+                                          : item.specialGrade === 'I'
+                                          ? 'Hoãn thi'
+                                          : 'Rút học phần'
+                                      }
+                                    >
+                                      {item.specialGrade}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[var(--text-muted)]">--</span>
+                                  )}
+                                </td>
+                                <td className="tabular-nums px-3 py-3 text-right font-medium text-[var(--text-secondary)]">
+                                  {item.gpa4 !== undefined ? item.gpa4.toFixed(1) : '--'}
+                                </td>
+                                <td className="px-5 py-3 text-right">
+                                  {item.credits > 0 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (canSimulate) {
+                                          setInlineMorphKey((cur) => (cur === key ? null : key));
                                         } else {
-                                          const num = Math.max(0, Math.min(10, Number(raw)));
-                                          setWhatIfGrade(key, {
-                                            score10: num,
-                                            letter: score10ToLetter(num),
+                                          setDrawerCourse({
+                                            termKey: term.termKey,
+                                            courseCode: item.courseCode,
+                                            courseName: item.courseName,
                                           });
                                         }
                                       }}
-                                      className="tabular-nums h-8 w-[68px] rounded-[8px] border border-dashed px-2 text-right text-[13px] font-semibold"
+                                      className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors"
                                       style={
-                                        item.isSimulated
+                                        isInlineOpen
+                                          ? {
+                                              borderColor: 'var(--accent)',
+                                              backgroundColor: 'var(--accent-soft)',
+                                              color: 'var(--accent)',
+                                            }
+                                          : item.isSimulated
                                           ? {
                                               borderColor: '#F59E0B',
+                                              backgroundColor: 'var(--bg-card)',
                                               color: 'var(--warning)',
-                                              backgroundColor: 'var(--highlight-pill-bg)',
                                             }
                                           : {
-                                              borderColor: 'var(--hairline-strong)',
-                                              color: 'var(--text-primary)',
-                                              backgroundColor: 'var(--bg-page)',
+                                              borderColor: 'var(--hairline)',
+                                              backgroundColor: 'var(--bg-card)',
+                                              color: 'var(--text-secondary)',
                                             }
                                       }
-                                    />
-                                    {item.isSimulated ? (
-                                      <span
-                                        className="mt-0.5 text-[10px] font-semibold"
-                                        style={{ color: 'var(--warning)' }}
-                                      >
-                                        Dự kiến
-                                      </span>
+                                    >
+                                      <ArrowLeftRight className="h-3 w-3" strokeWidth={1.7} />
+                                      {isInlineOpen ? 'Đóng' : 'Tính'}
+                                    </button>
+                                  ) : null}
+                                </td>
+                              </tr>
+                              <tr
+                                className={isInlineOpen ? 'border-b last:border-b-0' : ''}
+                                style={{
+                                  borderColor: 'var(--hairline)',
+                                  backgroundColor: isInlineOpen ? 'var(--bg-card-subtle)' : undefined,
+                                }}
+                              >
+                                <td colSpan={7} className={isInlineOpen ? 'px-5 py-3' : 'p-0'}>
+                                  <AnimatePresence initial={false}>
+                                    {isInlineOpen ? (
+                                      <InlineCourseMorphCalculator
+                                        key={`desk-morph-${key}`}
+                                        courseCode={item.courseCode}
+                                        courseName={item.courseName}
+                                        initialComponents={courseComponents[item.courseCode]}
+                                        onSaveComponents={setCourseComponents}
+                                        onApplyWhatIf={(score10, letter) =>
+                                          setWhatIfGrade(key, { score10, letter })
+                                        }
+                                        onOpenFullDrawer={() => {
+                                          setInlineMorphKey(null);
+                                          setDrawerCourse({
+                                            termKey: term.termKey,
+                                            courseCode: item.courseCode,
+                                            courseName: item.courseName,
+                                          });
+                                        }}
+                                        onClose={() => setInlineMorphKey(null)}
+                                      />
                                     ) : null}
-                                  </div>
-                                ) : item.score10 !== undefined ? (
-                                  <span className="font-medium text-[var(--text-primary)]">
-                                    {item.score10.toFixed(1)}
-                                  </span>
-                                ) : (
-                                  <span className="text-[var(--text-muted)]">--</span>
-                                )}
-                              </td>
-                              <td className="px-3 py-3 text-center">
-                                {item.letter ? (
-                                  <span
-                                    className="tabular-nums inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
-                                    style={{ backgroundColor: gradeStyle.bg, color: gradeStyle.color }}
-                                  >
-                                    {item.letter}
-                                  </span>
-                                ) : item.specialGrade ? (
-                                  <span
-                                    className="tabular-nums inline-flex min-w-[34px] items-center justify-center rounded-[7px] px-2 py-0.5 text-[12px] font-bold"
-                                    style={
-                                      item.specialGrade === 'M'
-                                        ? { backgroundColor: 'var(--success-soft)', color: 'var(--success)' }
-                                        : { backgroundColor: 'var(--bg-raised)', color: 'var(--text-secondary)' }
-                                    }
-                                    title={
-                                      item.specialGrade === 'M'
-                                        ? 'Miễn học phần'
-                                        : item.specialGrade === 'I'
-                                        ? 'Hoãn thi'
-                                        : 'Rút học phần'
-                                    }
-                                  >
-                                    {item.specialGrade}
-                                  </span>
-                                ) : (
-                                  <span className="text-[var(--text-muted)]">--</span>
-                                )}
-                              </td>
-                              <td className="tabular-nums px-3 py-3 text-right font-medium text-[var(--text-secondary)]">
-                                {item.gpa4 !== undefined ? item.gpa4.toFixed(1) : '--'}
-                              </td>
-                              <td className="px-5 py-3 text-right">
-                                {item.credits > 0 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setDrawerCourse({
-                                        termKey: term.termKey,
-                                        courseCode: item.courseCode,
-                                        courseName: item.courseName,
-                                      })
-                                    }
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors"
-                                    style={
-                                      item.isSimulated
-                                        ? {
-                                            borderColor: '#F59E0B',
-                                            backgroundColor: 'var(--bg-card)',
-                                            color: 'var(--warning)',
-                                          }
-                                        : {
-                                            borderColor: 'var(--hairline)',
-                                            backgroundColor: 'var(--bg-card)',
-                                            color: 'var(--text-secondary)',
-                                          }
-                                    }
-                                  >
-                                    <ArrowLeftRight className="h-3 w-3" strokeWidth={1.7} />
-                                    Tính
-                                  </button>
-                                ) : null}
-                              </td>
-                            </tr>
+                                  </AnimatePresence>
+                                </td>
+                              </tr>
+                            </Fragment>
                           );
                         })}
                       </tbody>
@@ -567,7 +692,7 @@ export function GradesView() {
                         className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium text-[var(--text-secondary)]"
                         style={{ backgroundColor: 'var(--bg-raised)' }}
                       >
-                        <GraduationCap className="h-3.5 w-3.5 text-[var(--purple)]" strokeWidth={1.7} />
+                        <GraduationCap className="h-3.5 w-3.5 text-[var(--teal)]" strokeWidth={1.7} />
                         TC tích lũy: <strong className="text-[var(--text-primary)]">{term.totalEarnedCredits}</strong>
                       </span>
                     </div>
@@ -586,7 +711,6 @@ export function GradesView() {
             {/* Right 4/12: Sticky Simulation Panel */}
             <aside className="xl:col-span-4 xl:sticky xl:top-[84px] xl:self-start">
               <div
-                ref={simCardRef}
                 className="relative overflow-hidden rounded-[16px] border p-5"
                 style={{
                   backgroundColor: 'var(--bg-card)',
@@ -594,7 +718,6 @@ export function GradesView() {
                   boxShadow: 'var(--shadow-sm)',
                 }}
               >
-                <BorderBeam triggerKey={simCelebrateKey} color="var(--positive)" softWash radius={16} />
 
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-[15px] font-semibold text-[var(--text-primary)]">
@@ -608,58 +731,61 @@ export function GradesView() {
                   </span>
                 </div>
 
-                {/* Main GPA + Circular Progress Donut */}
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span
-                        className="tabular-nums text-[36px] font-bold leading-none transition-colors"
-                        style={{ color: simGpa.hasSimulation ? 'var(--accent)' : 'var(--accent)' }}
-                      >
-                        <SlidingNumber value={simGpa.cumulativeGpa4} decimals={2} animateOnMount />
-                      </span>
-                      <span className="tabular-nums text-[14px] font-medium text-[var(--text-muted)]">/ 4.00</span>
-                    </div>
-
-                    {/* Delta Badge */}
-                    <div className="mt-2.5">
-                      {delta === 0 ? (
-                        <span className="tabular-nums text-[12px] text-[var(--text-muted)]">
-                          Chưa đổi so với hiện tại ({baseGpa.cumulativeGpa4.toFixed(2)})
-                        </span>
-                      ) : (
-                        <motion.span
-                          key={delta}
-                          initial={{ opacity: 0.4, scale: 0.94 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={SPRING_SNAPPY}
-                          className="tabular-nums inline-flex items-center gap-1 rounded-[8px] border px-2.5 py-1 text-[12px] font-semibold"
-                          style={
-                            delta > 0
-                              ? {
-                                  backgroundColor: 'var(--positive-soft)',
-                                  color: 'var(--positive)',
-                                  borderColor: 'rgba(21, 128, 61, 0.18)',
-                                }
-                              : {
-                                  backgroundColor: 'var(--negative-soft)',
-                                  color: 'var(--negative)',
-                                  borderColor: 'rgba(185, 28, 28, 0.18)',
-                                }
-                          }
-                        >
-                          {delta > 0 ? (
-                            <TrendingUp className="h-3.5 w-3.5" strokeWidth={2} />
-                          ) : (
-                            <TrendingDown className="h-3.5 w-3.5" strokeWidth={2} />
-                          )}
-                          {delta > 0 ? `+${delta.toFixed(2)}` : `−${Math.abs(delta).toFixed(2)}`} so với hiện tại (
-                          {baseGpa.cumulativeGpa4.toFixed(2)})
-                        </motion.span>
-                      )}
-                    </div>
+                {/* Main GPA (Per-Digit Mechanical Odometer) + Clean GPA Classification Band Meter */}
+                <div className="mt-4">
+                  <div className="flex items-baseline gap-1.5">
+                    <span
+                      className="tabular-nums text-[36px] font-bold leading-none transition-colors"
+                      style={{ color: 'var(--accent)' }}
+                    >
+                      <MechanicalOdometer value={simGpa.cumulativeGpa4} decimals={2} />
+                    </span>
+                    <span className="tabular-nums text-[14px] font-medium text-[var(--text-muted)]">/ 4.00</span>
                   </div>
-                  <SimGpaDonut value={simGpa.cumulativeGpa4} />
+
+                  {/* Delta Badge */}
+                  <div className="mt-2.5">
+                    {delta === 0 ? (
+                      <span className="tabular-nums text-[12px] text-[var(--text-muted)]">
+                        Chưa đổi so với hiện tại ({baseGpa.cumulativeGpa4.toFixed(2)})
+                      </span>
+                    ) : (
+                      <motion.span
+                        key={delta}
+                        initial={{ opacity: 0.4, scale: 0.94 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={SPRING_SNAPPY}
+                        className="tabular-nums inline-flex items-center gap-1 rounded-[8px] border px-2.5 py-1 text-[12px] font-semibold"
+                        style={
+                          delta > 0
+                            ? {
+                                backgroundColor: 'var(--positive-soft)',
+                                color: 'var(--positive)',
+                                borderColor: 'rgba(21, 128, 61, 0.18)',
+                              }
+                            : {
+                                backgroundColor: 'var(--negative-soft)',
+                                color: 'var(--negative)',
+                                borderColor: 'rgba(185, 28, 28, 0.18)',
+                              }
+                        }
+                      >
+                        {delta > 0 ? (
+                          <TrendingUp className="h-3.5 w-3.5" strokeWidth={2} />
+                        ) : (
+                          <TrendingDown className="h-3.5 w-3.5" strokeWidth={2} />
+                        )}
+                        {delta > 0 ? `+${delta.toFixed(2)}` : `−${Math.abs(delta).toFixed(2)}`} so với hiện tại (
+                        {baseGpa.cumulativeGpa4.toFixed(2)})
+                      </motion.span>
+                    )}
+                  </div>
+
+                  <GpaBandMeter
+                    value={simGpa.cumulativeGpa4}
+                    baseValue={baseGpa.cumulativeGpa4}
+                    hasSimulation={simGpa.hasSimulation}
+                  />
                 </div>
 
                 {/* Comparison Box: Current vs Projected */}
@@ -730,7 +856,7 @@ export function GradesView() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2, ease: EASE_OUT }}
+            transition={{ duration: DUR_BASE, ease: EASE_OUT }}
             className="space-y-5"
           >
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -779,7 +905,7 @@ export function GradesView() {
                             layoutId="target-band-pill"
                             className="rounded-[10px]"
                             style={{
-                              background: 'linear-gradient(90deg, #1D4ED8, #2563EB)',
+                              background: 'var(--nav-active-bg)',
                             }}
                           />
                         ) : null}
@@ -846,7 +972,7 @@ export function GradesView() {
                         GPA trung bình cần đạt cho {effectiveRemaining} tín chỉ còn lại
                       </div>
                       <div className="mt-1.5 text-[32px] font-bold" style={{ color: 'var(--accent)' }}>
-                        <SlidingNumber value={targetResult.requiredGpa4} decimals={2} animateOnMount />
+                        <MechanicalOdometer value={targetResult.requiredGpa4} decimals={2} />
                       </div>
                       <p className="mt-1 text-[12px] text-[var(--text-muted)]">
                         GPA tối đa có thể đạt nếu toàn bộ học phần còn lại đạt A: {targetResult.maxPossibleGpa4.toFixed(2)}
@@ -946,10 +1072,10 @@ export function GradesView() {
                     {creditMix.options.map((opt) => {
                       const active = selectedMixId === opt.id;
                       return (
-                        <SpotlightCard key={opt.id} className="rounded-[12px]">
+                        <div key={opt.id} className="interactive-card rounded-[12px]">
                           <motion.button
                             type="button"
-                            whileTap={{ scale: 0.985 }}
+                            whileTap={{ scale: 0.98 }}
                             onClick={() => setSelectedMixId(opt.id)}
                             className="relative h-full w-full rounded-[12px] border p-3.5 text-left transition-colors"
                             style={{
@@ -974,7 +1100,7 @@ export function GradesView() {
                               </div>
                             </div>
                           </motion.button>
-                        </SpotlightCard>
+                        </div>
                       );
                     })}
                   </div>
@@ -991,18 +1117,43 @@ export function GradesView() {
                         <SlidingNumber value={customACredits ?? creditMix.minACreditsWithBPlus} /> / {effectiveRemaining} TC A
                       </span>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={effectiveRemaining}
-                      value={customACredits ?? creditMix.minACreditsWithBPlus}
-                      onChange={(e) => {
-                        setCustomACredits(Number(e.target.value));
-                        setSelectedMixId('custom');
-                      }}
-                      className="w-full accent-[var(--accent)]"
-                      aria-label="Kéo chỉnh số tín chỉ đạt điểm A"
-                    />
+                    <div className="relative pt-1 pb-4">
+                      <input
+                        type="range"
+                        min={0}
+                        max={effectiveRemaining}
+                        value={customACredits ?? creditMix.minACreditsWithBPlus}
+                        onChange={(e) => {
+                          setCustomACredits(Number(e.target.value));
+                          setSelectedMixId('custom');
+                        }}
+                        className="w-full accent-[var(--accent)]"
+                        aria-label="Kéo chỉnh số tín chỉ đạt điểm A"
+                      />
+                      {/* [A8] Effort Slider Recommended Balance Marker */}
+                      {(() => {
+                        const recommendedA = Math.min(
+                          effectiveRemaining,
+                          Math.max(creditMix.minACreditsWithBPlus, Math.round(creditMix.minACreditsWithBPlus + 6))
+                        );
+                        const recPct = Math.max(6, Math.min(92, (recommendedA / Math.max(1, effectiveRemaining)) * 100));
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomACredits(recommendedA);
+                              setSelectedMixId('custom');
+                            }}
+                            style={{ left: `${recPct}%` }}
+                            className="font-mono-num absolute bottom-0 -translate-x-1/2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors hover:border-[var(--accent)]"
+                            title="Mức cân bằng khuyên dùng (dự phòng an toàn +6 TC A so với ngưỡng tối thiểu)"
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--teal)' }} />
+                            <span style={{ color: 'var(--teal)' }}>Khuyên dùng: {recommendedA} TC A</span>
+                          </button>
+                        );
+                      })()}
+                    </div>
                     {creditMix.customPlan ? (
                       (() => {
                         const belowTarget = creditMix.customPlan.projectedGpa4 + 1e-6 < targetGpa;
@@ -1011,7 +1162,6 @@ export function GradesView() {
                         );
                         return (
                           <motion.div
-                            ref={customCardRef}
                             layout
                             className="relative mt-2 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-[10px] border px-3.5 py-2.5 transition-colors"
                             style={{
@@ -1019,7 +1169,6 @@ export function GradesView() {
                               borderColor: belowTarget ? 'var(--warning)' : 'var(--hairline)',
                             }}
                           >
-                            <BorderBeam triggerKey={customCelebrateKey} color="var(--positive)" softWash radius={10} />
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 {entries.map(([letter, creds]) => (

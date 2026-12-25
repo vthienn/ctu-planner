@@ -23,7 +23,7 @@ describe('@ctu-planner/regulations', () => {
     expect(score10ToLetter(3.9)).toBe('F');
   });
 
-  it('rounds half-up without floating-point errors', () => {
+  it('rounds half-up without IEEE 754 binary precision errors', () => {
     expect(roundHalfUp2(3.375)).toBe(3.38);
     expect(roundHalfUp2(1.005)).toBe(1.01);
     expect(roundHalfUp2(3.8125)).toBe(3.81);

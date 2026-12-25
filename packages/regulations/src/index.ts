@@ -42,7 +42,7 @@ export interface RegulationsConfig {
 export const DEFAULT_REGULATIONS: RegulationsConfig = defaultRegulationsJson as RegulationsConfig;
 
 /**
- * Half-up rounding to 2 decimal places avoiding IEEE 754 drift (e.g. 3.375 -> 3.38, 1.005 -> 1.01).
+ * Half-up rounding to 2 decimal places avoiding IEEE 754 binary precision errors (e.g. 3.375 -> 3.38, 1.005 -> 1.01).
  */
 export function roundHalfUp2(value: number): number {
   if (!Number.isFinite(value)) return 0;

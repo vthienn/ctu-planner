@@ -3,9 +3,9 @@
 
 @layer base {
   html,
-  body,
-  #root {
-    height: 100%;
+  body {
+    min-height: 100%;
+    height: auto;
     margin: 0;
     background-color: var(--bg-page);
     color: var(--text-primary);
@@ -13,17 +13,32 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  button,
+  a,
+  summary,
+  [role='button'] {
+    cursor: pointer;
   }
 
   button {
     font-family: inherit;
-    transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
   }
+
   button:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
 }
 
@@ -32,31 +47,74 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Conflict diagonal hatch (never rely on color alone) */
-.conflict-hatch {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 6px,
-    rgba(220, 38, 38, 0.14) 6px,
-    rgba(220, 38, 38, 0.14) 12px
-  );
+/* Unified 140ms card micro-interaction (transform + border/surface only, never box-shadow) */
+.interactive-card {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.interactive-card:hover {
+  transform: translateY(-1.5px);
+  border-color: var(--hairline-strong);
+}
+.interactive-card:active {
+  transform: scale(0.99);
 }
 
-/* Circular Reveal View Transition for Theme Toggler (Animate UI) */
+:root[data-reduced-motion='true'] .interactive-card:hover,
+:root[data-reduced-motion='true'] .interactive-card:active,
+:root[data-reduced-motion='true'] button:active {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive-card:hover,
+  .interactive-card:active,
+  button:active {
+    transform: none !important;
+  }
+}
+
+/* Smooth 250ms Light <-> Dark Theme Transition (zero white flash) */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition:
+    background-color 250ms var(--ease-out),
+    border-color 250ms var(--ease-out),
+    color 250ms var(--ease-out),
+    fill 250ms var(--ease-out),
+    stroke 250ms var(--ease-out) !important;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   mix-blend-mode: normal;
 }
-::view-transition-old(root) {
-  z-index: 1;
+
+/* Subtle custom scrollbars for nested tables & drawers */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
 }
-::view-transition-new(root) {
-  z-index: 9999;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--hairline-strong);
+  border-radius: 999px;
 }
 
-/* Clean print styles for PDF report (US-12) */
+/* Conflict diagonal hatch via crisp SVG pattern (zero CSS gradient, accessible beyond color alone) */
+.conflict-hatch {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M-3 3l6-6M0 12L12 0M9 15l6-6' stroke='%23dc2626' stroke-opacity='0.18' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+/* Clean print styles */
 @media print {
   aside,
   header,
@@ -70,6 +128,6 @@
   }
   body {
     background: #ffffff !important;
-    color: #171717 !important;
+    color: #0f172a !important;
   }
 }

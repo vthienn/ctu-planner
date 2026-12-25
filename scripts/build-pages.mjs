@@ -17,6 +17,19 @@ function run(cmd, env = {}) {
   });
 }
 
+// 0. Sync unified 3-layer tokens & Lenis vendor bundle into apps/landing/vendor/
+const landingVendorDir = path.join(landingDir, 'vendor');
+fs.mkdirSync(landingVendorDir, { recursive: true });
+fs.copyFileSync(
+  path.join(rootDir, 'packages/ui-tokens/tokens.css'),
+  path.join(landingVendorDir, 'tokens.css')
+);
+const lenisDist = path.join(rootDir, 'apps/web/node_modules/lenis/dist');
+if (fs.existsSync(lenisDist)) {
+  fs.copyFileSync(path.join(lenisDist, 'lenis.css'), path.join(landingVendorDir, 'lenis.css'));
+  fs.copyFileSync(path.join(lenisDist, 'lenis.min.js'), path.join(landingVendorDir, 'lenis.min.js'));
+}
+
 // 1. Build workspace packages & web app with base=/app/
 run('pnpm -r --filter "./packages/*" build');
 run('pnpm --filter @ctu-planner/web build', { VITE_BASE: '/app/' });

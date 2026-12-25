@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -16,7 +16,7 @@ import {
   Search,
   Settings,
   Sigma,
-  Sparkles,
+  SlidersHorizontal,
   Unlock,
   Users,
   X,
@@ -37,11 +37,11 @@ import {
   MotionHighlightPill,
   SPRING_GENTLE,
   SPRING_SNAPPY,
+  useActionFeedback,
 } from '../components/animate-ui/primitives';
-import { emitParticlesAroundElement } from '../components/animate-ui/particles';
-import { BorderBeam, useActionFeedback } from '../components/animate-ui/effects';
 import { PeriodStrip } from '../components/PeriodStrip';
 import { ShareTimetableModal } from '../components/ShareTimetableModal';
+import { HorizonWorkloadStrip } from '../components/CreativeAcademicWidgets';
 
 const WEEKDAYS: Weekday[] = [2, 3, 4, 5, 6, 7, 8];
 const PERIODS = Array.from({ length: 13 }, (_, i) => i + 1);
@@ -75,9 +75,9 @@ const PASTEL_PRESETS: Record<string, { light: CoursePastelTheme; dark: CoursePas
     light: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', subText: '#047857', accent: '#10B981' },
     dark: { bg: 'rgba(16, 185, 129, 0.16)', border: 'rgba(52, 211, 153, 0.35)', text: '#A7F3D0', subText: '#6EE7B7', accent: '#34D399' },
   },
-  lavender: {
-    light: { bg: '#EDE9FE', border: '#DDD6FE', text: '#4C1D95', subText: '#5B21B6', accent: '#8B5CF6' },
-    dark: { bg: 'rgba(139, 92, 246, 0.18)', border: 'rgba(167, 139, 250, 0.35)', text: '#DDD6FE', subText: '#C4B5FD', accent: '#A78BFA' },
+  teal: {
+    light: { bg: '#F0FDFA', border: '#99F6E4', text: '#115E59', subText: '#0F766E', accent: '#0D9488' },
+    dark: { bg: 'rgba(20, 184, 166, 0.16)', border: 'rgba(45, 212, 191, 0.35)', text: '#99F6E4', subText: '#5EEAD4', accent: '#2DD4BF' },
   },
   amber: {
     light: { bg: '#FFEDD5', border: '#FED7AA', text: '#7C2D12', subText: '#9A3412', accent: '#F59E0B' },
@@ -97,13 +97,13 @@ const PASTEL_PRESETS: Record<string, { light: CoursePastelTheme; dark: CoursePas
   },
 };
 
-const FALLBACK_KEYS = ['sky', 'emerald', 'lavender', 'amber', 'rose'] as const;
+const FALLBACK_KEYS = ['sky', 'emerald', 'teal', 'amber', 'rose'] as const;
 
 function getCoursePastel(courseCode: string, isDark: boolean): CoursePastelTheme {
   const code = courseCode.trim().toUpperCase();
   let key: keyof typeof PASTEL_PRESETS;
   if (code === 'CT101H') key = 'emerald';
-  else if (code === 'CT104H') key = 'lavender';
+  else if (code === 'CT104H') key = 'teal';
   else if (code === 'CT108H') key = 'amber';
   else if (code.startsWith('ML')) key = 'rose';
   else if (code === 'SHCVHT') key = 'slate';
@@ -181,11 +181,6 @@ export function TimetableView() {
   const [hoveredPreview, setHoveredPreview] = useState<{ courseCode: string; groupCode: string } | null>(null);
   const [hoveredCourseCard, setHoveredCourseCard] = useState<string | null>(null);
   const [hoveredBlock, setHoveredBlock] = useState<GridBlock | null>(null);
-  const [pickedPulse, setPickedPulse] = useState<{ courseCode: string; key: number }>({
-    courseCode: '',
-    key: 0,
-  });
-  const optimizerBtnRef = useRef<HTMLButtonElement>(null);
   const optFeedback = useActionFeedback();
 
   const isDark =
@@ -319,9 +314,6 @@ export function TimetableView() {
       ? base.picks.filter((p) => p.courseCode !== courseCode)
       : [...base.picks.filter((p) => p.courseCode !== courseCode), { courseCode, groupCode }];
     await saveScenario({ ...base, picks: nextPicks });
-    if (!exists) {
-      setPickedPulse((prev) => ({ courseCode, key: prev.key + 1 }));
-    }
   };
 
   const duplicateCurrent = async () => {
@@ -369,7 +361,6 @@ export function TimetableView() {
     });
     setActiveTopTab('scenario');
     optFeedback.triggerDone();
-    emitParticlesAroundElement(optimizerBtnRef.current, 'success');
   };
 
   const expandedGroups = useMemo(() => {
@@ -429,8 +420,7 @@ export function TimetableView() {
                         layoutId="tt-browser-tab-active"
                         className="rounded-[10px]"
                         style={{
-                          background: 'linear-gradient(90deg, #2563EB, #3B82F6)',
-                          boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
+                          backgroundColor: 'var(--nav-active-bg)',
                         }}
                       />
                     ) : null}
@@ -549,8 +539,7 @@ export function TimetableView() {
                       layoutId="tt-browser-tab-active"
                       className="rounded-[10px]"
                       style={{
-                        background: 'linear-gradient(90deg, #2563EB, #3B82F6)',
-                        boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
+                        backgroundColor: 'var(--nav-active-bg)',
                       }}
                     />
                   ) : null}
@@ -570,10 +559,10 @@ export function TimetableView() {
                       <motion.button
                         key="close-compare"
                         type="button"
-                        initial={{ opacity: 0, width: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, width: 'auto', scale: 1 }}
-                        exit={{ opacity: 0, width: 0, scale: 0.8 }}
-                        transition={{ duration: 0.16, ease: EASE_OUT }}
+                        initial={{ opacity: 0, scale: 0.88 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.88 }}
+                        transition={{ duration: 0.14, ease: EASE_OUT }}
                         aria-label="Đóng tab so sánh"
                         onClick={() => {
                           setCompareTabOpen(false);
@@ -616,8 +605,8 @@ export function TimetableView() {
             onClick={() => setShareOpen(true)}
             className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
             style={{
-              background: 'linear-gradient(90deg, #1D4ED8, #2563EB)',
-              boxShadow: '0 2px 8px rgba(29, 78, 216, 0.24)',
+              background: 'var(--btn-primary-bg)',
+              boxShadow: 'var(--btn-primary-shadow)',
             }}
           >
             <ImageDown className="h-4 w-4" strokeWidth={1.8} />
@@ -660,6 +649,7 @@ export function TimetableView() {
                   style={{ borderColor: 'var(--hairline)', backgroundColor: 'var(--bg-page)' }}
                 >
                   <th className="px-5 py-2.5 text-left font-medium">Phương án</th>
+                  <th className="px-3 py-2.5 text-left font-medium">Mật độ T2–T7</th>
                   <th className="px-3 py-2.5 text-right font-medium">Tổng TC</th>
                   <th className="px-3 py-2.5 text-right font-medium">Số ngày đến trường</th>
                   <th className="px-3 py-2.5 text-right font-medium">Tiết sáng sớm (1–2)</th>
@@ -674,6 +664,12 @@ export function TimetableView() {
                     .map((p) => allSections.find((s) => s.courseCode === p.courseCode && s.groupCode === p.groupCode))
                     .filter((x): x is Section => Boolean(x));
                   const m = computeTimetableMetrics(secs);
+                  const periodsByWeekday: Record<number, number> = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+                  for (const s of secs) {
+                    for (const mt of s.meetings) {
+                      periodsByWeekday[mt.weekday] = (periodsByWeekday[mt.weekday] ?? 0) + mt.periods.length;
+                    }
+                  }
                   return (
                     <tr
                       key={sc.id}
@@ -691,6 +687,9 @@ export function TimetableView() {
                         >
                           {sc.name}
                         </button>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <HorizonWorkloadStrip periodsByWeekday={periodsByWeekday} />
                       </td>
                       <td className="tabular-nums px-3 py-3 text-right">{m.totalCredits}</td>
                       <td className="tabular-nums px-3 py-3 text-right">{m.daysOnCampus}</td>
@@ -732,7 +731,7 @@ export function TimetableView() {
                     color: 'var(--accent)',
                   }}
                 >
-                  Học kỳ mới chưa bắt đầu (HK2 2026–2027 bắt đầu từ <strong>04/01/2027</strong>) hoặc chưa có lịch cố định. Bạn có thể bấm chọn trước các nhóm lớp mở bên dưới hoặc dùng <strong>AI Xếp lịch tự động</strong>.
+                  Học kỳ mới chưa bắt đầu (HK2 2026–2027 bắt đầu từ <strong>04/01/2027</strong>) hoặc chưa có lịch cố định. Bạn có thể bấm chọn trước các nhóm lớp mở bên dưới hoặc dùng <strong>Xếp lịch tự động</strong>.
                 </div>
               ) : null}
 
@@ -754,38 +753,32 @@ export function TimetableView() {
                 </div>
               ) : null}
 
-              {/* Aurora Pastel AI Optimizer Card (hidden in official locked mode) */}
+              {/* Automated Schedule Optimizer Card (hidden in official locked mode) */}
               {!isOfficialLocked ? (
                 <div
                   className="rounded-[16px] border p-4 space-y-3.5"
                   style={{
-                    background: isDark
-                      ? 'linear-gradient(135deg, rgba(49, 46, 129, 0.35), rgba(14, 116, 144, 0.22), rgba(15, 118, 110, 0.2))'
-                      : 'linear-gradient(135deg, rgba(238, 242, 255, 0.92), rgba(240, 249, 255, 0.85), rgba(240, 253, 250, 0.78))',
-                    borderColor: isDark ? 'rgba(99, 102, 241, 0.32)' : 'rgba(191, 219, 254, 0.85)',
+                    backgroundColor: 'var(--bg-card)',
+                    borderColor: 'var(--accent-border)',
                     boxShadow: 'var(--shadow-sm)',
                   }}
                 >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-indigo-500" strokeWidth={2} />
+                    <SlidersHorizontal className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.9} />
                     <span className="text-[13.5px] font-bold text-[var(--text-primary)]">
-                      AI Xếp lịch tự động
+                      Xếp lịch tự động
                     </span>
                   </div>
                   <button
-                    ref={optimizerBtnRef}
                     type="button"
                     onClick={runOptimizer}
                     className="relative inline-flex h-8 items-center gap-1.5 overflow-hidden rounded-[9px] px-3 text-[12px] font-semibold text-white transition-opacity hover:opacity-95"
                     style={{
-                      background: optFeedback.done
-                        ? 'var(--positive)'
-                        : 'linear-gradient(90deg, #2563EB, #4F46E5)',
-                      boxShadow: '0 2px 8px rgba(79, 70, 229, 0.25)',
+                      background: optFeedback.done ? 'var(--positive)' : 'var(--btn-primary-bg)',
+                      boxShadow: optFeedback.done ? 'none' : 'var(--btn-primary-shadow)',
                     }}
                   >
-                    <BorderBeam triggerKey={optFeedback.doneKey} color="#ffffff" radius={9} />
                     <AnimatePresence mode="wait" initial={false}>
                       {optFeedback.done ? (
                         <motion.span
@@ -800,14 +793,14 @@ export function TimetableView() {
                         </motion.span>
                       ) : (
                         <motion.span
-                          key="opt-sparkles"
+                          key="opt-icon"
                           initial={{ scale: 0.6, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ scale: 0.6, opacity: 0 }}
                           transition={SPRING_SNAPPY}
                           className="inline-flex"
                         >
-                          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.8} />
                         </motion.span>
                       )}
                     </AnimatePresence>
@@ -1294,23 +1287,22 @@ export function TimetableView() {
                         <motion.div
                           key={b.slotId}
                           layout
-                          layoutId={`tt-block-${b.slotId}`}
-                          initial={{ opacity: 0, scale: 0.95 }}
+                          initial={{ opacity: 0, scale: 0.96 }}
                           animate={
                             b.isConflicted
                               ? { opacity: 1, scale: 1, x: [0, -4, 4, -2, 2, 0] }
-                              : { opacity: b.isPreview ? 0.82 : 1, scale: 1, x: 0 }
+                              : { opacity: b.isPreview ? 0.84 : 1, scale: 1, x: 0 }
                           }
-                          exit={{ opacity: 0, scale: 0.94 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
                           transition={
                             b.isConflicted
-                              ? { layout: SPRING_GENTLE, x: { duration: 0.34, ease: 'easeInOut' }, duration: 0.18 }
+                              ? { layout: SPRING_GENTLE, x: { duration: 0.32, ease: 'easeInOut' }, duration: 0.16 }
                               : { layout: SPRING_GENTLE, duration: 0.2, ease: EASE_OUT }
                           }
                           onMouseEnter={() => setHoveredBlock(b)}
                           onMouseLeave={() => setHoveredBlock((cur) => (cur?.key === b.key ? null : cur))}
                           onClick={() => setExpandedCourseCode(b.courseCode)}
-                          className={`relative m-[4px] flex cursor-pointer flex-col justify-between rounded-[12px] border transition-shadow hover:shadow-md ${
+                          className={`relative m-[4px] flex cursor-pointer flex-col justify-between rounded-[12px] border transition-colors ${
                             isCompactSingle ? 'px-2 py-1' : 'p-2.5'
                           } ${b.isPreview ? 'border-dashed' : ''} ${b.isConflicted ? 'conflict-hatch' : ''}`}
                           style={{
@@ -1331,19 +1323,11 @@ export function TimetableView() {
                             zIndex: isTooltipOpen ? 30 : b.isPreview ? 20 : isHighlightedFromCard ? 15 : 10,
                           }}
                         >
-                          {pickedPulse.courseCode === b.courseCode && !b.isPreview ? (
-                            <BorderBeam
-                              triggerKey={pickedPulse.key}
-                              color={b.isConflicted ? 'var(--negative)' : pastel.accent}
-                              radius={12}
-                            />
-                          ) : null}
-
-                          {/* Rich Hover Popover — auto-flips below for top rows & clamps horizontal edges so it NEVER clips */}
+                          {/* Rich Hover Popover */}
                           <AnimatePresence>
                             {isTooltipOpen ? (
                               <motion.div
-                                key="floating-tooltip"
+                                key="course-tooltip"
                                 initial={{ opacity: 0, y: b.startPeriod <= 3 ? -4 : 4, scale: 0.96 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: b.startPeriod <= 3 ? -2 : 2, scale: 0.97 }}

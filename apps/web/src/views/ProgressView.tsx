@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Check, GraduationCap, Upload } from 'lucide-react';
-import { computeProgressReport, type CourseStatus } from '@ctu-planner/domain';
+import { computeGpaReport, computeProgressReport, type CourseStatus } from '@ctu-planner/domain';
 import { isConditionByName, isPhysicalEducation } from '@ctu-planner/regulations';
 import { CurriculumSchema, type LetterGrade } from '@ctu-planner/schema';
 import { usePlannerStore } from '../store';
@@ -20,10 +20,10 @@ import { ErrorBanner, InfoBanner } from '../components/StateBlocks';
 import {
   AnimatedProgress,
   EASE_OUT,
-  MotionHighlightPill,
   SPRING_GENTLE,
   SlidingNumber,
 } from '../components/animate-ui/primitives';
+import { DegreePartitionBar, GlidePillTabs } from '../components/CreativeAcademicWidgets';
 
 const STATUS_LABELS: Record<CourseStatus, string> = {
   missing: 'Còn thiếu',
@@ -43,21 +43,23 @@ const LETTER_BAR_COLORS: Record<string, string> = {
   F: '#B91C1C',
 };
 
-function getGradeBadgeStyle(letter?: LetterGrade): { bg: string; color: string } {
+function getGradeBadgeStyle(letter?: LetterGrade | string): { bg: string; color: string } {
   switch (letter) {
     case 'A':
-      return { bg: 'var(--positive-soft)', color: 'var(--positive)' };
+    case 'M':
+      return { bg: 'var(--grade-a-bg)', color: 'var(--grade-a-fg)' };
     case 'B+':
-      return { bg: '#E0F2FE', color: '#0284C7' };
+      return { bg: 'var(--grade-bp-bg)', color: 'var(--grade-bp-fg)' };
     case 'B':
-      return { bg: 'var(--accent-soft)', color: 'var(--accent)' };
+      return { bg: 'var(--grade-b-bg)', color: 'var(--grade-b-fg)' };
     case 'C+':
     case 'C':
-      return { bg: 'var(--warning-soft)', color: 'var(--warning)' };
+      return { bg: 'var(--grade-c-bg)', color: 'var(--grade-c-fg)' };
     case 'D+':
     case 'D':
+      return { bg: 'var(--grade-d-bg)', color: 'var(--grade-d-fg)' };
     case 'F':
-      return { bg: 'var(--negative-soft)', color: 'var(--negative)' };
+      return { bg: 'var(--grade-f-bg)', color: 'var(--grade-f-fg)' };
     default:
       return { bg: 'var(--bg-raised)', color: 'var(--text-muted)' };
   }
@@ -79,6 +81,45 @@ export function ProgressView() {
       }),
     [bundle?.terms, bundle?.plan, bundle?.curriculum, manualTotalCredits]
   );
+
+  const gpaSummary = useMemo(() => computeGpaReport(bundle?.terms ?? []), [bundle?.terms]);
+
+  const partitionSegments = useMemo(() => {
+    const gpaCredits = gpaSummary.cumulativeGpaCredits;
+    const condAndExemptCredits = Math.max(0, progress.earnedCredits - gpaCredits);
+    const inProgressCredits = progress.byStatus['in-progress'].reduce((sum, c) => sum + c.credits, 0);
+    const remainingCredits = Math.max(
+      0,
+      progress.requiredCredits - progress.earnedCredits - inProgressCredits
+    );
+    return [
+      {
+        id: 'gpa-earned',
+        label: 'TC tính GPA đã đạt',
+        credits: gpaCredits,
+        color: 'var(--accent)',
+      },
+      {
+        id: 'cond-exempt',
+        label: 'Điều kiện (*) & Miễn (M)',
+        credits: condAndExemptCredits,
+        color: 'var(--teal)',
+      },
+      {
+        id: 'in-progress',
+        label: 'Đang học học kỳ này',
+        credits: inProgressCredits,
+        color: 'var(--warning)',
+        striped: true,
+      },
+      {
+        id: 'remaining',
+        label: 'Còn lại chưa học',
+        credits: remainingCredits,
+        color: 'var(--hairline-strong)',
+      },
+    ];
+  }, [gpaSummary.cumulativeGpaCredits, progress]);
 
   // Physical Education (GDTC) tracking
   const peSummary = useMemo(() => {
@@ -215,21 +256,18 @@ export function ProgressView() {
             </span>
             <span
               className="tabular-nums inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold text-white"
-              style={{ background: 'linear-gradient(90deg, #1D4ED8, #2563EB)' }}
+              style={{ background: 'var(--btn-primary-bg)' }}
             >
               <SlidingNumber value={progress.percent} suffix="%" animateOnMount />
             </span>
           </div>
         </div>
 
-        {/* Main Progress Bar (h-3, blue-to-indigo gradient) */}
+        {/* [A4] 4-Segment True-Proportion Degree Partition Bar */}
         <div className="mt-3.5">
-          <AnimatedProgress
-            percent={progress.percent}
-            color="linear-gradient(90deg, #2563EB, #4F46E5)"
-            height={12}
-            delay={0.18}
-            ariaLabel="Tiến trình tín chỉ tốt nghiệp"
+          <DegreePartitionBar
+            segments={partitionSegments}
+            totalRequired={progress.requiredCredits}
           />
         </div>
 
@@ -240,10 +278,10 @@ export function ProgressView() {
             return (
               <div
                 key={g.id}
-                className="rounded-[12px] border p-3.5"
+                className="rounded-[13px] border p-3.5"
                 style={{
-                  backgroundColor: hasCredits ? 'var(--accent-soft)' : 'var(--bg-page)',
-                  borderColor: hasCredits ? 'rgba(37, 99, 235, 0.16)' : 'var(--hairline)',
+                  backgroundColor: hasCredits ? 'var(--accent-subtle)' : 'var(--bg-card-subtle)',
+                  borderColor: hasCredits ? 'var(--accent-border)' : 'var(--hairline)',
                 }}
               >
                 <div className="flex items-center justify-between gap-2 text-[13px]">
@@ -258,9 +296,9 @@ export function ProgressView() {
                 <div className="mt-2.5">
                   <AnimatedProgress
                     percent={g.percent}
-                    color={hasCredits ? 'linear-gradient(90deg, #2563EB, #3B82F6)' : 'var(--hairline-strong)'}
+                    color={hasCredits ? 'var(--accent-mid)' : 'var(--hairline-strong)'}
                     height={7}
-                    delay={0.3 + gIdx * 0.08}
+                    delay={0.14 + gIdx * 0.05}
                     ariaLabel={g.name}
                   />
                 </div>
@@ -476,37 +514,19 @@ export function ProgressView() {
           <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
             Danh sách học phần theo trạng thái
           </h2>
-          <div
-            className="inline-flex flex-wrap items-center gap-1 rounded-[10px] border p-1"
-            style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline)' }}
-          >
-            {(['in-progress', 'passed', 'failed'] as Array<Exclude<CourseStatus, 'missing'>>).map((st) => {
-              const active = filter === st;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setFilter(st)}
-                  className="relative h-8 rounded-[8px] px-3 text-[12px] transition-colors"
-                  style={{
-                    color: active ? 'var(--accent)' : 'var(--text-muted)',
-                    fontWeight: active ? 600 : 500,
-                  }}
-                >
-                  {active ? (
-                    <MotionHighlightPill
-                      layoutId="progress-status-filter"
-                      className="rounded-[8px]"
-                      style={{ backgroundColor: 'var(--accent-soft)' }}
-                    />
-                  ) : null}
-                  <span className="relative z-10">
-                    {STATUS_LABELS[st]} ({progress.byStatus[st].length})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <GlidePillTabs
+            groupId="progress-status-tabs"
+            ariaLabel="Lọc danh sách học phần theo trạng thái"
+            size="sm"
+            value={filter}
+            onChange={setFilter}
+            options={(['in-progress', 'passed', 'failed'] as Array<Exclude<CourseStatus, 'missing'>>).map(
+              (st) => ({
+                id: st,
+                label: `${STATUS_LABELS[st]} (${progress.byStatus[st].length})`,
+              })
+            )}
+          />
         </div>
 
         <motion.div layout transition={SPRING_GENTLE} className="overflow-x-auto">

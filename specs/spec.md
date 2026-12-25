@@ -125,3 +125,22 @@ Ngoài phạm vi v1: đăng ký/rút học phần tự động, lưu mật khẩ
 - Khả năng truy cập: đạt chuẩn `design.md` §8 (contrast ≥ 4.5:1, dùng được bằng bàn phím, không dùng màu làm tín hiệu duy nhất, tôn trọng `prefers-reduced-motion`).
 - Khả năng bảo trì: mỗi adapter có fixture + test; khi parse lỗi, extension báo "CTU có thể đã đổi giao diện" kèm phiên bản adapter.
 - Quyền riêng tư: không telemetry mặc định; nếu thêm phải opt-in.
+
+---
+
+## Cập nhật sau phát hành & Redesign v2 (21/12/2026)
+
+- **Phiên bản extension:** `Sổ Điểm Sync v0.2.2` (đã live trên Microsoft Edge Add-ons với CRX ID `meinpepnfmcmbhcccaghhgkningbpacb`). Đã sửa lỗi parse điểm âm (`-1`) đối với học phần miễn (`M`) hoặc chưa có điểm.
+- **Thay đổi Web App (`/app/`):**
+  - Bổ sung **Command Palette (`⌘K` / `Ctrl+K`)** tìm kiếm học phần và thao tác nhanh.
+  - Bổ sung **Slide tổng kết học kỳ (`SemesterSlideDeckModal`)** 5 slide, hỗ trợ phím mũi tên và xuất PNG.
+  - Thêm **Mobile Bottom Navigation** (`< 768px`) và **Mobile Compact Course Cards** cho `GradesView` / `RoadmapView`.
+  - Thêm đường ngưỡng tham chiếu `3.20` (Giỏi) và `3.60` (Xuất sắc) trên biểu đồ GPA ở `OverviewView`.
+  - Nâng cấp `RemindersView` (badge đếm ngược, bộ lọc danh mục, nhập lịch thi đồng bộ) và `DataPrivacyView` (4 ô thống kê IndexedDB, công tắc Reduced Motion).
+  - Bỏ hoàn toàn particle, `SpotlightCard`, `BorderBeam`, emoji và từ `"AI"` trong UI (`"Xếp lịch tự động"`, `"Cân bằng tải tín chỉ"`).
+  - Hỗ trợ song ngữ `VI | EN` đầy đủ hơn trong `apps/web/src/i18n.ts`.
+- **Thay đổi Landing Folio (`/`) & Privacy (`/privacy`):**
+  - Dựng lại theo hệ tokens 3 lớp (`packages/ui-tokens/tokens.css`), tích hợp Lenis smooth scroll, công tắc sáng/tối đồng bộ với `/app/`.
+  - Thêm mục đối chiếu **Duarte Sparkline** (*5 tab rời rạc vs 1 cửa sổ CTU Planner*).
+  - Gắn `og:image` trỏ tới `/assets/og-image.png` (`1200×630`).
+- **Trạng thái Git:** Toàn bộ thay đổi Redesign v2 đang ở working tree (chưa commit/push); bản ổn định `v0.2.2` được lưu tại nhánh `backup/v0.2.2-stable` và tag `v0.2.2-stable`.

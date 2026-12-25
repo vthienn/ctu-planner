@@ -1,59 +1,59 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { emitParticlesFromElement } from './particles';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion } from 'motion/react';
+import { usePlannerStore } from '../../store';
 
-export const SPRING_SNAPPY = {
-  type: 'spring' as const,
-  stiffness: 460,
-  damping: 36,
-  mass: 0.8,
-};
+/**
+ * Unified Academic Precision Motion System
+ * Matches packages/ui-tokens/tokens.css:
+ * - --dur-fast: 140ms | --dur-base: 220ms | --dur-enter: 360ms | --dur-page: 420ms
+ * - --ease-out: cubic-bezier(0.22, 1, 0.36, 1) | --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)
+ * - Spring: stiffness 260, damping 28, mass 0.9
+ * - Transform & opacity only (never animate width/height/top/left/box-shadow).
+ */
+export const DUR_FAST = 0.14;
+export const DUR_MODAL_EXIT = 0.15;
+export const DUR_MODAL_ENTER = 0.2;
+export const DUR_BASE = 0.22;
+export const DUR_ENTER = 0.36;
+export const DUR_PAGE = 0.42;
 
-export const SPRING_GENTLE = {
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
+
+export const SPRING_UI = {
   type: 'spring' as const,
-  stiffness: 320,
-  damping: 30,
+  stiffness: 260,
+  damping: 28,
   mass: 0.9,
 };
 
-export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+export const SPRING_SNAPPY = SPRING_UI;
+export const SPRING_GENTLE = SPRING_UI;
 
-export const SPRING_NUMBER = {
-  type: 'spring' as const,
-  stiffness: 145,
-  damping: 24,
-  mass: 1.0,
-};
-
-export const PROGRESS_EASE = [0.12, 0.92, 0.24, 1] as const;
-
-const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-function RollingDigit({ digit }: { digit: number }) {
-  return (
-    <span
-      className="relative inline-block overflow-hidden align-top"
-      style={{ height: '1em', lineHeight: '1em', width: '0.62em' }}
-      aria-hidden="true"
-    >
-      <motion.span
-        className="flex flex-col items-center"
-        animate={{ y: `${-digit * 10}%` }}
-        transition={SPRING_NUMBER}
-        style={{ height: '10em' }}
-      >
-        {DIGITS.map((d) => (
-          <span key={d} className="block" style={{ height: '1em', lineHeight: '1em' }}>
-            {d}
-          </span>
-        ))}
-      </motion.span>
-    </span>
-  );
+/**
+ * Respects BOTH OS `prefers-reduced-motion` AND the in-app Reduced Motion switch.
+ */
+export function useEffectiveReducedMotion(): boolean {
+  const appReduced = usePlannerStore((s) => s.reducedMotion);
+  const osReduced = useReducedMotion();
+  return Boolean(appReduced || osReduced);
 }
 
 /**
- * Animate UI SlidingNumber — smooth, deliberate odometer-style rolling digit transition.
+ * Counts from 0 ONCE when entering the viewport (`animateOnMount`), then smoothly tweens
+ * subsequent interactive value updates (e.g. What-If GPA simulation).
+ * Always uses `tabular-nums` on a single text node so zero layout shift ever occurs.
  */
 export function SlidingNumber({
   value,
@@ -73,51 +73,78 @@ export function SlidingNumber({
   style?: CSSProperties;
 }) {
   const safe = Number.isFinite(value) ? value : 0;
-  const [displayValue, setDisplayValue] = useState(animateOnMount ? 0 : safe);
+  const reduced = useEffectiveReducedMotion();
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const inView = useInView(spanRef, { once: true, amount: 0.2 });
+  const hasCountedRef = useRef(!animateOnMount);
+  const motionVal = useMotionValue(animateOnMount && !reduced ? 0 : safe);
+
+  const formatNum = useCallback(
+    (n: number) => (decimals > 0 ? n.toFixed(decimals) : String(Math.round(n))),
+    [decimals]
+  );
+
+  const [text, setText] = useState<string>(() =>
+    formatNum(animateOnMount && !reduced ? 0 : safe)
+  );
 
   useEffect(() => {
-    if (!animateOnMount) {
-      setDisplayValue(safe);
+    const unsub = motionVal.on('change', (latest) => {
+      setText(formatNum(latest));
+    });
+    return unsub;
+  }, [motionVal, formatNum]);
+
+  useEffect(() => {
+    if (reduced) {
+      hasCountedRef.current = true;
+      motionVal.jump(safe);
+      setText(formatNum(safe));
       return;
     }
-    const id = window.setTimeout(() => setDisplayValue(safe), 90);
-    return () => window.clearTimeout(id);
-  }, [safe, animateOnMount]);
 
-  const formatted = decimals > 0 ? displayValue.toFixed(decimals) : String(Math.round(displayValue));
-  const fullText = `${prefix}${decimals > 0 ? safe.toFixed(decimals) : String(Math.round(safe))}${suffix}`;
+    if (!hasCountedRef.current) {
+      if (!inView) return;
+      hasCountedRef.current = true;
+      const controls = animate(motionVal, safe, {
+        duration: DUR_PAGE,
+        ease: EASE_OUT,
+      });
+      return () => controls.stop();
+    }
+
+    const controls = animate(motionVal, safe, {
+      duration: DUR_BASE,
+      ease: EASE_OUT,
+    });
+    return () => controls.stop();
+  }, [safe, inView, reduced, motionVal, formatNum]);
+
+  const fullText = `${prefix}${formatNum(safe)}${suffix}`;
 
   return (
     <span
-      className={`font-mono-num inline-flex items-baseline ${className}`}
+      ref={spanRef}
+      className={`font-mono-num tabular-nums inline-flex items-baseline ${className}`}
       style={style}
       aria-label={fullText}
     >
       {prefix ? <span>{prefix}</span> : null}
-      {formatted.split('').map((ch, idx) => {
-        if (ch >= '0' && ch <= '9') {
-          return <RollingDigit key={`d-${idx}-${formatted.length}`} digit={Number(ch)} />;
-        }
-        return (
-          <span key={`c-${idx}`} aria-hidden="true" style={{ lineHeight: '1em' }}>
-            {ch}
-          </span>
-        );
-      })}
+      <span>{text}</span>
       {suffix ? <span>{suffix}</span> : null}
     </span>
   );
 }
 
 /**
- * Physics-inertial progress bar: waits briefly after mount, launches smoothly fast,
- * then decelerates cleanly to exact value without overshooting.
+ * 60fps GPU-composited progress bar using `scaleX` only.
+ * Starts from 0 after data loads/enters view, decelerating smoothly with spring inertia.
  */
 export function AnimatedProgress({
   percent,
   color = 'var(--accent)',
-  height = 12,
-  delay = 0.2,
+  height = 10,
+  delay = 0.06,
   ariaLabel,
 }: {
   percent: number;
@@ -127,8 +154,10 @@ export function AnimatedProgress({
   ariaLabel?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
+  const reduced = useEffectiveReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
-  const hasSettledRef = useRef(false);
+  const inView = useInView(trackRef, { once: true, amount: 0.15 });
+  const targetScale = clamped / 100;
 
   return (
     <div
@@ -137,41 +166,30 @@ export function AnimatedProgress({
       style={{ height, backgroundColor: 'var(--bg-raised)' }}
       role="progressbar"
       aria-label={ariaLabel}
-      aria-valuenow={clamped}
+      aria-valuenow={Math.round(clamped)}
       aria-valuemin={0}
       aria-valuemax={100}
     >
       <motion.div
-        className="relative h-full overflow-hidden rounded-full"
-        initial={{ width: 0 }}
-        animate={{ width: `${clamped}%` }}
-        transition={{ duration: 0.95, delay, ease: PROGRESS_EASE }}
-        onAnimationComplete={() => {
-          if (clamped < 3 || hasSettledRef.current) return;
-          hasSettledRef.current = true;
-          emitParticlesFromElement(trackRef.current, 'settle', clamped / 100, 0.5);
-        }}
+        className="h-full w-full origin-left rounded-full will-change-transform"
+        initial={reduced ? false : { scaleX: 0 }}
+        animate={{ scaleX: reduced || inView ? targetScale : 0 }}
+        transition={
+          reduced
+            ? { duration: 0 }
+            : {
+                ...SPRING_UI,
+                delay,
+              }
+        }
         style={{ background: color }}
-      >
-        {/* Silk Sheen Sweep gliding seamlessly along the filled bar as it expands */}
-        <motion.span
-          aria-hidden="true"
-          initial={{ x: '-110%', opacity: 0.7 }}
-          animate={{ x: '240%', opacity: [0, 0.85, 0] }}
-          transition={{ duration: 0.95, delay, ease: PROGRESS_EASE }}
-          className="pointer-events-none absolute inset-y-0 w-1/2"
-          style={{
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.48) 50%, transparent 100%)',
-          }}
-        />
-      </motion.div>
+      />
     </div>
   );
 }
 
 /**
- * Shared layoutId sliding highlight pill (MotionHighlight primitive).
+ * Shared layoutId sliding highlight pill using unified spring (260 / 28 / 0.9).
  */
 export function MotionHighlightPill({
   layoutId,
@@ -182,10 +200,11 @@ export function MotionHighlightPill({
   className?: string;
   style?: CSSProperties;
 }) {
+  const reduced = useEffectiveReducedMotion();
   return (
     <motion.span
-      layoutId={layoutId}
-      transition={SPRING_SNAPPY}
+      layoutId={reduced ? undefined : layoutId}
+      transition={reduced ? { duration: 0 } : SPRING_UI}
       className={`pointer-events-none absolute inset-0 ${className}`}
       style={style}
     />
@@ -193,7 +212,7 @@ export function MotionHighlightPill({
 }
 
 /**
- * Spring Modal with backdrop fade & subtle blur.
+ * Unified Modal: scale 0.98 -> 1 + fade (200ms enter, 150ms exit), Escape closes, `data-lenis-prevent`.
  */
 export function AnimatedModal({
   open,
@@ -210,16 +229,29 @@ export function AnimatedModal({
   maxWidth?: number;
   children: ReactNode;
 }) {
+  const reduced = useEffectiveReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open ? (
         <motion.div
           key="modal-backdrop"
-          initial={{ opacity: 0 }}
+          data-lenis-prevent
+          initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: EASE_OUT }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px] overflow-y-auto"
+          exit={{ opacity: 0, transition: { duration: reduced ? 0 : DUR_MODAL_EXIT, ease: EASE_OUT } }}
+          transition={{ duration: reduced ? 0 : DUR_MODAL_ENTER, ease: EASE_OUT }}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 backdrop-blur-[3px]"
+          style={{ backgroundColor: 'var(--bg-overlay)' }}
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
@@ -228,11 +260,17 @@ export function AnimatedModal({
         >
           <motion.div
             key="modal-content"
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            data-lenis-prevent
+            initial={reduced ? false : { opacity: 0, scale: 0.98, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 6 }}
-            transition={SPRING_SNAPPY}
-            className="w-full rounded-[16px] border p-6"
+            exit={{
+              opacity: 0,
+              scale: 0.98,
+              y: 4,
+              transition: { duration: reduced ? 0 : DUR_MODAL_EXIT, ease: EASE_OUT },
+            }}
+            transition={{ duration: reduced ? 0 : DUR_MODAL_ENTER, ease: EASE_OUT }}
+            className="w-full rounded-[20px] border p-5 sm:p-6"
             style={{
               maxWidth,
               backgroundColor: 'var(--bg-card)',
@@ -250,7 +288,7 @@ export function AnimatedModal({
 }
 
 /**
- * Right-side Spring Drawer (used for Component Score Drawer).
+ * Right-side Drawer: 200ms enter, 150ms exit (transform + opacity only), Escape closes, `data-lenis-prevent`.
  */
 export function AnimatedDrawer({
   open,
@@ -265,16 +303,29 @@ export function AnimatedDrawer({
   maxWidth?: number;
   children: ReactNode;
 }) {
+  const reduced = useEffectiveReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open ? (
         <motion.div
           key="drawer-backdrop"
-          initial={{ opacity: 0 }}
+          data-lenis-prevent
+          initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: EASE_OUT }}
-          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
+          exit={{ opacity: 0, transition: { duration: reduced ? 0 : DUR_MODAL_EXIT, ease: EASE_OUT } }}
+          transition={{ duration: reduced ? 0 : DUR_MODAL_ENTER, ease: EASE_OUT }}
+          className="fixed inset-0 z-50 flex justify-end backdrop-blur-[3px]"
+          style={{ backgroundColor: 'var(--bg-overlay)' }}
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
@@ -282,11 +333,17 @@ export function AnimatedDrawer({
         >
           <motion.div
             key="drawer-panel"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={SPRING_GENTLE}
-            className="flex h-full w-full flex-col border-l p-6 overflow-y-auto"
+            data-lenis-prevent
+            initial={reduced ? false : { opacity: 0, x: 24, scale: 0.98 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{
+              opacity: 0,
+              x: 18,
+              scale: 0.98,
+              transition: { duration: reduced ? 0 : DUR_MODAL_EXIT, ease: EASE_OUT },
+            }}
+            transition={{ duration: reduced ? 0 : DUR_MODAL_ENTER, ease: EASE_OUT }}
+            className="flex h-full w-full flex-col overflow-y-auto border-l p-6"
             style={{
               maxWidth,
               backgroundColor: 'var(--bg-card)',
@@ -304,7 +361,8 @@ export function AnimatedDrawer({
 }
 
 /**
- * Stagger container & item (40ms stagger for Overview cards & Roadmap terms).
+ * Stagger list/card container: 48ms stagger (40–60ms range), capped at 8 items max,
+ * runs ONCE on initial mount so re-renders never replay entrance animations.
  */
 export function StaggerContainer({
   className = '',
@@ -313,39 +371,58 @@ export function StaggerContainer({
   className?: string;
   children: ReactNode;
 }) {
-  return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={{
-        hidden: {},
-        visible: { transition: { staggerChildren: 0.06 } },
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  const reduced = useEffectiveReducedMotion();
+  const hasEnteredRef = useRef(false);
+  const skipAnimation = reduced || hasEnteredRef.current;
+
+  useEffect(() => {
+    hasEnteredRef.current = true;
+  }, []);
+
+  let itemIdx = 0;
+  const indexedChildren = Children.map(children, (child) => {
+    if (!isValidElement(child)) return child;
+    const currentIdx = itemIdx++;
+    return cloneElement(child as ReactElement<{ _staggerIndex?: number; _skipStagger?: boolean }>, {
+      _staggerIndex: Math.min(currentIdx, 7),
+      _skipStagger: skipAnimation,
+    });
+  });
+
+  return <div className={className}>{indexedChildren}</div>;
 }
 
 export function StaggerItem({
   className = '',
   style,
   children,
+  _staggerIndex = 0,
+  _skipStagger = false,
 }: {
   className?: string;
   style?: CSSProperties;
   children: ReactNode;
+  _staggerIndex?: number;
+  _skipStagger?: boolean;
 }) {
+  const reduced = useEffectiveReducedMotion();
+  if (reduced || _skipStagger) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
+
+  const cappedIndex = Math.min(Math.max(0, _staggerIndex), 7);
   return (
     <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 12 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.32, ease: EASE_OUT },
-        },
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: DUR_ENTER,
+        delay: cappedIndex * 0.048,
+        ease: EASE_OUT,
       }}
       className={className}
       style={style}
@@ -353,4 +430,28 @@ export function StaggerItem({
       {children}
     </motion.div>
   );
+}
+
+/**
+ * Reusable action-completion feedback state (morphs icon -> Check cleanly for durationMs).
+ */
+export function useActionFeedback(durationMs = 1500) {
+  const [doneKey, setDoneKey] = useState(0);
+  const [done, setDone] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  const triggerDone = useCallback(() => {
+    setDoneKey((k) => k + 1);
+    setDone(true);
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setDone(false), durationMs);
+  }, [durationMs]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  return { done, doneKey, triggerDone };
 }

@@ -1,9 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { toPng } from 'html-to-image';
 import { Check, Download, X } from 'lucide-react';
 import { hashCourseColorIndex } from '@ctu-planner/ui-tokens';
 import type { Section, Weekday } from '@ctu-planner/schema';
+import {
+  AnimatedModal,
+  DUR_FAST,
+  EASE_OUT,
+  MotionHighlightPill,
+  useActionFeedback,
+  useEffectiveReducedMotion,
+} from './animate-ui/primitives';
+
+type ExportThemePreset = 'minimal' | 'carbon' | 'paper';
 
 interface PastelStyle {
   bg: string;
@@ -12,49 +23,54 @@ interface PastelStyle {
   subText: string;
 }
 
-const SHARE_PASTEL: Record<string, { light: PastelStyle; dark: PastelStyle }> = {
+const SHARE_PASTEL: Record<string, { light: PastelStyle; dark: PastelStyle; paper: PastelStyle }> = {
   emerald: {
     light: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', subText: '#047857' },
-    dark: { bg: 'rgba(16,185,129,0.20)', border: 'rgba(52,211,153,0.40)', text: '#A7F3D0', subText: '#6EE7B7' },
+    dark: { bg: 'rgba(16,185,129,0.18)', border: 'rgba(52,211,153,0.36)', text: '#A7F3D0', subText: '#6EE7B7' },
+    paper: { bg: '#E6F4EC', border: '#95CBB0', text: '#0D4A33', subText: '#145D41' },
   },
-  lavender: {
-    light: { bg: '#EDE9FE', border: '#DDD6FE', text: '#4C1D95', subText: '#5B21B6' },
-    dark: { bg: 'rgba(139,92,246,0.22)', border: 'rgba(167,139,250,0.40)', text: '#DDD6FE', subText: '#C4B5FD' },
+  teal: {
+    light: { bg: '#F0FDFA', border: '#99F6E4', text: '#115E59', subText: '#0F766E' },
+    dark: { bg: 'rgba(20,184,166,0.18)', border: 'rgba(45,212,191,0.36)', text: '#99F6E4', subText: '#5EEAD4' },
+    paper: { bg: '#E4F3F0', border: '#97CCC2', text: '#104E49', subText: '#135E58' },
   },
   amber: {
-    light: { bg: '#FFEDD5', border: '#FED7AA', text: '#7C2D12', subText: '#9A3412' },
-    dark: { bg: 'rgba(245,158,11,0.20)', border: 'rgba(251,191,36,0.40)', text: '#FDE68A', subText: '#FCD34D' },
+    light: { bg: '#FFF7ED', border: '#FED7AA', text: '#7C2D12', subText: '#9A3412' },
+    dark: { bg: 'rgba(245,158,11,0.18)', border: 'rgba(251,191,36,0.36)', text: '#FDE68A', subText: '#FCD34D' },
+    paper: { bg: '#FBF0DC', border: '#E7C288', text: '#6D330A', subText: '#874110' },
   },
   rose: {
-    light: { bg: '#FFE4E6', border: '#FECDD3', text: '#881337', subText: '#9F1239' },
-    dark: { bg: 'rgba(244,63,94,0.20)', border: 'rgba(251,113,133,0.40)', text: '#FECDD3', subText: '#FDA4AF' },
+    light: { bg: '#FFF1F2', border: '#FECDD3', text: '#881337', subText: '#9F1239' },
+    dark: { bg: 'rgba(244,63,94,0.18)', border: 'rgba(251,113,133,0.36)', text: '#FECDD3', subText: '#FDA4AF' },
+    paper: { bg: '#FAE8EA', border: '#E6B2BA', text: '#7A1634', subText: '#912042' },
   },
   slate: {
     light: { bg: '#F1F5F9', border: '#CBD5E1', text: '#334155', subText: '#475569' },
-    dark: { bg: 'rgba(100,116,139,0.26)', border: 'rgba(148,163,184,0.36)', text: '#E2E8F0', subText: '#CBD5E1' },
+    dark: { bg: 'rgba(148,163,184,0.18)', border: 'rgba(148,163,184,0.32)', text: '#E2E8F0', subText: '#CBD5E1' },
+    paper: { bg: '#ECEAE4', border: '#C9C5BA', text: '#292524', subText: '#44403C' },
   },
   sky: {
-    light: { bg: '#E0F2FE', border: '#BAE6FD', text: '#0C4A6E', subText: '#0369A1' },
-    dark: { bg: 'rgba(14,165,233,0.20)', border: 'rgba(56,189,248,0.40)', text: '#BAE6FD', subText: '#7DD3FC' },
+    light: { bg: '#EFF6FF', border: '#BFDBFE', text: '#1E40AF', subText: '#1D4ED8' },
+    dark: { bg: 'rgba(59,130,246,0.18)', border: 'rgba(96,165,250,0.36)', text: '#BFDBFE', subText: '#93C5FD' },
+    paper: { bg: '#E7EFFB', border: '#ACC5EE', text: '#1A3A8A', subText: '#1E46A8' },
   },
 };
 
-const SHARE_FALLBACKS = ['sky', 'emerald', 'lavender', 'amber', 'rose'] as const;
+const SHARE_FALLBACKS = ['sky', 'emerald', 'teal', 'amber', 'rose'] as const;
 
-function getSharePastel(courseCode: string, dark: boolean): PastelStyle {
+function getSharePastel(courseCode: string, preset: ExportThemePreset): PastelStyle {
   const code = courseCode.trim().toUpperCase();
   let key: keyof typeof SHARE_PASTEL;
   if (code === 'CT101H') key = 'emerald';
-  else if (code === 'CT104H') key = 'lavender';
+  else if (code === 'CT104H') key = 'teal';
   else if (code === 'CT108H') key = 'amber';
   else if (code.startsWith('ML')) key = 'rose';
   else if (code === 'SHCVHT') key = 'slate';
   else key = SHARE_FALLBACKS[hashCourseColorIndex(code) % SHARE_FALLBACKS.length]!;
-  return dark ? SHARE_PASTEL[key]!.dark : SHARE_PASTEL[key]!.light;
+  if (preset === 'carbon') return SHARE_PASTEL[key]!.dark;
+  if (preset === 'paper') return SHARE_PASTEL[key]!.paper;
+  return SHARE_PASTEL[key]!.light;
 }
-import { AnimatedModal, EASE_OUT, MotionHighlightPill, SPRING_GENTLE, SPRING_SNAPPY } from './animate-ui/primitives';
-import { emitParticlesAroundElement } from './animate-ui/particles';
-import { BorderBeam, useActionFeedback } from './animate-ui/effects';
 
 interface ShareTimetableModalProps {
   open: boolean;
@@ -120,12 +136,14 @@ export function ShareTimetableModal({
   sections,
   onClose,
 }: ShareTimetableModalProps) {
+  const { i18n } = useTranslation();
+  const isEn = i18n.language === 'en';
+  const reduced = useEffectiveReducedMotion();
   const [ratio, setRatio] = useState<'4:5' | '9:16'>('4:5');
-  const [darkCard, setDarkCard] = useState(false);
+  const [preset, setPreset] = useState<ExportThemePreset>('minimal');
   const [showIdentity, setShowIdentity] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const downloadBtnRef = useRef<HTMLButtonElement>(null);
+  const exportStageRef = useRef<HTMLDivElement>(null);
   const dlFeedback = useActionFeedback();
 
   const { days, maxPeriod, blocks, totalCredits } = useMemo(() => {
@@ -162,405 +180,486 @@ export function ShareTimetableModal({
     return { days: activeDays, maxPeriod: Math.min(13, highest), blocks: merged, totalCredits: credits };
   }, [sections]);
 
+  // Exact integer/half-integer scale factors to 1080x1350 (2.5x of 432x540) and 1080x1920 (3x of 360x640)
+  const previewW = ratio === '4:5' ? 432 : 360;
+  const previewH = ratio === '4:5' ? 540 : 640;
+  const rowHeight = Math.floor((previewH - 138) / maxPeriod);
+
   const handleDownload = async () => {
-    if (!canvasRef.current) return;
+    if (!exportStageRef.current) return;
     setExporting(true);
     try {
-      const targetWidth = 1080;
-      const targetHeight = ratio === '4:5' ? 1350 : 1920;
-      const pixelRatio = targetWidth / canvasRef.current.offsetWidth;
-      const dataUrl = await toPng(canvasRef.current, {
+      const pixelRatio = 1080 / previewW;
+      const dataUrl = await toPng(exportStageRef.current, {
         pixelRatio,
         cacheBust: true,
-        canvasWidth: targetWidth,
-        canvasHeight: targetHeight,
       });
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `tkb-ctu-${ratio.replace(':', 'x')}.png`;
+      a.download = `tkb-ctu-${preset}-${ratio.replace(':', 'x')}.png`;
       a.click();
       dlFeedback.triggerDone();
-      emitParticlesAroundElement(downloadBtnRef.current, 'success');
     } finally {
       setExporting(false);
     }
   };
 
-  // Preview size scales cleanly to 1080x1350 (4:5) or 1080x1920 (9:16)
-  const previewW = ratio === '4:5' ? 540 : 405;
-  const previewH = ratio === '4:5' ? 675 : 720;
-  const rowHeight = Math.floor((previewH - 148) / maxPeriod);
-
-  const bgPage = darkCard ? '#0b1120' : '#f8fafc';
-  const bgCard = darkCard ? '#131c31' : '#ffffff';
-  const hairline = darkCard ? 'rgba(148,163,184,0.14)' : '#e2e8f0';
-  const hairlineStrong = darkCard ? 'rgba(148,163,184,0.24)' : '#cbd5e1';
-  const textPrimary = darkCard ? '#f1f5f9' : '#0f172a';
-  const textSecondary = darkCard ? '#cbd5e1' : '#475569';
-  const textMuted = darkCard ? '#94a3b8' : '#64748b';
+  const palette =
+    preset === 'carbon'
+      ? {
+          bgPage: '#090C12',
+          bgCard: '#121722',
+          hairline: 'rgba(255,255,255,0.075)',
+          hairlineStrong: 'rgba(255,255,255,0.14)',
+          textPrimary: '#F1F5F9',
+          textSecondary: '#94A3B8',
+          textMuted: '#64748B',
+          accentBadgeBg: 'rgba(59,130,246,0.16)',
+          accentBadgeFg: '#93C5FD',
+        }
+      : preset === 'paper'
+      ? {
+          bgPage: '#F6F3EC',
+          bgCard: '#FCFBF7',
+          hairline: '#E6E1D6',
+          hairlineStrong: '#D4CEC0',
+          textPrimary: '#1C1917',
+          textSecondary: '#44403C',
+          textMuted: '#78716C',
+          accentBadgeBg: '#E7EFFB',
+          accentBadgeFg: '#1D4ED8',
+        }
+      : {
+          bgPage: '#F8FAFC',
+          bgCard: '#FFFFFF',
+          hairline: '#E2E8F0',
+          hairlineStrong: '#CBD5E1',
+          textPrimary: '#0F172A',
+          textSecondary: '#475569',
+          textMuted: '#64748B',
+          accentBadgeBg: '#EFF6FF',
+          accentBadgeFg: '#1D4ED8',
+        };
 
   return (
-    <AnimatedModal open={open} onClose={onClose} ariaLabel="Xuất ảnh thời khóa biểu" maxWidth={820}>
-        <div className="flex items-center justify-between">
-          <h2 className="text-[18px] font-medium text-[var(--text-primary)]">Xuất ảnh thời khóa biểu</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="rounded-[8px] p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)]"
-          >
-            <X className="h-4 w-4" strokeWidth={1.5} />
-          </button>
+    <AnimatedModal
+      open={open}
+      onClose={onClose}
+      ariaLabel={isEn ? 'Export Timetable Image' : 'Xuất ảnh thời khóa biểu'}
+      maxWidth={880}
+    >
+      <div className="flex items-center justify-between border-b pb-3.5" style={{ borderColor: 'var(--hairline)' }}>
+        <div>
+          <h2 className="text-[17px] font-bold tracking-[-0.015em] text-[var(--text-primary)]">
+            {isEn ? 'Export Timetable Image' : 'Xuất ảnh thời khóa biểu'}
+          </h2>
+          <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+            {isEn
+              ? 'Customize ratio & theme on the left — high-resolution 1080p PNG export'
+              : 'Tùy chỉnh khung tỷ lệ và chủ đề bên trái · Xuất ảnh PNG 1080p sắc nét'}
+          </p>
         </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-[13px]">
-          <div
-            className="inline-flex rounded-[10px] border p-0.5"
-            style={{ backgroundColor: 'var(--bg-page)', borderColor: 'var(--hairline-strong)' }}
-          >
-            {(['4:5', '9:16'] as const).map((r) => {
-              const active = ratio === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRatio(r)}
-                  className="relative h-8 rounded-[8px] px-3 font-medium transition-colors"
-                  style={{ color: active ? 'var(--accent-ink)' : 'var(--text-secondary)' }}
-                >
-                  {active ? (
-                    <MotionHighlightPill
-                      layoutId="share-ratio-pill"
-                      className="rounded-[8px]"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    />
-                  ) : null}
-                  <span className="relative z-10">
-                    {r === '4:5' ? 'Bài đăng 4:5 (1080×1350)' : 'Story 9:16 (1080×1920)'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <motion.label
-            whileTap={{ scale: 0.97 }}
-            className="flex cursor-pointer items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-            style={{
-              borderColor: darkCard ? 'var(--accent)' : 'var(--hairline-strong)',
-              backgroundColor: darkCard ? 'var(--accent-soft)' : 'transparent',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={darkCard}
-              onChange={(e) => setDarkCard(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-            <span>Nền tối</span>
-          </motion.label>
-
-          <motion.label
-            whileTap={{ scale: 0.97 }}
-            className="flex cursor-pointer items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-            style={{
-              borderColor: showIdentity ? 'var(--accent)' : 'var(--hairline-strong)',
-              backgroundColor: showIdentity ? 'var(--accent-soft)' : 'transparent',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={showIdentity}
-              onChange={(e) => setShowIdentity(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-            <span>Hiện họ tên và MSSV</span>
-          </motion.label>
-        </div>
-
-        {/* Redesigned merged-block timetable export canvas */}
-        <div
-          className="mt-4 flex justify-center overflow-auto rounded-[12px] p-4"
-          style={{ backgroundColor: 'var(--bg-page)' }}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={isEn ? 'Close' : 'Đóng'}
+          className="rounded-[9px] p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)]"
         >
-          <motion.div
-            ref={canvasRef}
-            animate={{
-              width: previewW,
-              height: previewH,
-              backgroundColor: bgPage,
-              color: textPrimary,
-              borderColor: hairlineStrong,
-            }}
-            transition={SPRING_GENTLE}
-            style={{
-              borderRadius: 16,
-              borderWidth: 1,
-              borderStyle: 'solid',
-              padding: 20,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              fontFamily: 'var(--font-sans)',
-            }}
-          >
-            {/* Card header */}
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <div style={{ fontSize: 11, color: textMuted, marginBottom: 2 }}>Thời khóa biểu</div>
-                <div style={{ fontSize: 18, fontWeight: 500, lineHeight: 1.2 }}>{termLabel}</div>
+          <X className="h-4 w-4" strokeWidth={1.7} />
+        </button>
+      </div>
+
+      {/* 2-Column Layout: Left Controls + Actions (never cut off on vertical monitors) | Right Scrollable Preview */}
+      <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-[256px_1fr]">
+        {/* Left Sidebar Controls */}
+        <div className="flex flex-col justify-between gap-4">
+          <div className="space-y-4 text-[12.5px]">
+            {/* Aspect Ratio */}
+            <div className="space-y-1.5">
+              <div className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                {isEn ? 'Aspect Ratio' : 'Tỷ lệ khung hình'}
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <AnimatePresence initial={false}>
-                  {showIdentity && studentName ? (
-                    <motion.div
-                      key="student-identity"
-                      initial={{ opacity: 0, y: -4, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, y: -4, height: 0 }}
-                      transition={{ duration: 0.18, ease: EASE_OUT }}
-                      className="font-mono-num overflow-hidden"
-                      style={{ fontSize: 11, color: textSecondary }}
+              <div className="grid grid-cols-1 gap-1.5">
+                {(['4:5', '9:16'] as const).map((r) => {
+                  const active = ratio === r;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setRatio(r)}
+                      className="relative flex h-9 items-center justify-between rounded-[10px] border px-3 font-semibold"
+                      style={{
+                        color: active ? '#FFFFFF' : 'var(--text-secondary)',
+                        borderColor: active ? 'transparent' : 'var(--hairline)',
+                        backgroundColor: active ? 'transparent' : 'var(--bg-card-subtle)',
+                      }}
                     >
-                      {studentName} · {studentId}
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-                <div className="font-mono-num" style={{ fontSize: 11, color: textMuted }}>
-                  {sections.filter((s) => s.credits > 0).length} học phần · {totalCredits} TC
-                </div>
+                      {active ? (
+                        <MotionHighlightPill
+                          layoutId="share-ratio-pill"
+                          className="rounded-[10px]"
+                          style={{ background: 'var(--nav-active-bg)' }}
+                        />
+                      ) : null}
+                      <span className="relative z-10">
+                        {r === '4:5'
+                          ? isEn
+                            ? 'Post 4:5'
+                            : 'Bài đăng 4:5'
+                          : isEn
+                          ? 'Lockscreen 9:16'
+                          : 'Màn hình khóa 9:16'}
+                      </span>
+                      <span
+                        className="font-mono-num relative z-10 text-[11px]"
+                        style={{ opacity: active ? 0.9 : 0.7 }}
+                      >
+                        {r === '4:5' ? '1080×1350' : '1080×1920'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Unified CSS Grid with merged continuous period blocks */}
-            <div
+            {/* 3 Art-Direction Presets */}
+            <div className="space-y-1.5">
+              <div className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                {isEn ? 'Theme Preset' : 'Phong cách nền'}
+              </div>
+              <div className="grid grid-cols-1 gap-1.5">
+                {(
+                  [
+                    { id: 'minimal', label: 'Minimal Clean', sub: isEn ? 'Crisp Slate' : 'Sáng thanh lịch' },
+                    { id: 'carbon', label: 'Carbon Dark', sub: isEn ? 'Obsidian Dark' : 'Tối dịu mắt' },
+                    { id: 'paper', label: 'Paper Grid', sub: isEn ? 'Warm Ledger' : 'Giấy sổ điểm' },
+                  ] as const
+                ).map((p) => {
+                  const active = preset === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPreset(p.id)}
+                      className="relative flex h-9 items-center justify-between rounded-[10px] border px-3 font-semibold"
+                      style={{
+                        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                        borderColor: active ? 'var(--accent-border)' : 'var(--hairline)',
+                        backgroundColor: active ? 'var(--accent-subtle)' : 'var(--bg-card-subtle)',
+                      }}
+                    >
+                      <span>{p.label}</span>
+                      <span className="text-[11px] font-normal text-[var(--text-muted)]">{p.sub}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Student Identity Checkbox */}
+            <label
+              className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               style={{
-                flex: 1,
-                marginTop: 14,
-                marginBottom: 12,
-                backgroundColor: bgCard,
-                border: `1px solid ${hairlineStrong}`,
-                borderRadius: 12,
-                overflow: 'hidden',
-                display: 'grid',
-                gridTemplateColumns: `34px repeat(${days.length}, minmax(0, 1fr))`,
-                gridTemplateRows: `28px repeat(${maxPeriod}, ${rowHeight}px)`,
-                transition: 'background-color 220ms ease, border-color 220ms ease',
+                borderColor: showIdentity ? 'var(--accent-border)' : 'var(--hairline)',
+                backgroundColor: showIdentity ? 'var(--accent-subtle)' : 'var(--bg-card-subtle)',
               }}
             >
-              {/* Top-left corner */}
-              <div
-                style={{
-                  gridColumn: 1,
-                  gridRow: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 10,
-                  color: textMuted,
-                  borderBottom: `1px solid ${hairline}`,
-                  borderRight: `1px solid ${hairline}`,
-                }}
-              >
-                Tiết
+              <input
+                type="checkbox"
+                checked={showIdentity}
+                onChange={(e) => setShowIdentity(e.target.checked)}
+                className="h-3.5 w-3.5 accent-[var(--accent)]"
+              />
+              <span>{isEn ? 'Show full name & ID' : 'Hiện họ tên và MSSV'}</span>
+            </label>
+          </div>
+
+          {/* Primary Download & Close Buttons Always Reachable on Left */}
+          <div className="space-y-2 border-t pt-3.5" style={{ borderColor: 'var(--hairline)' }}>
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={handleDownload}
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold text-white"
+              style={{
+                background: dlFeedback.done ? 'var(--positive)' : 'var(--btn-primary-bg)',
+                boxShadow: dlFeedback.done ? 'none' : 'var(--btn-primary-shadow)',
+              }}
+            >
+              {dlFeedback.done ? (
+                <Check className="h-4 w-4" strokeWidth={2.1} />
+              ) : (
+                <Download className="h-4 w-4" strokeWidth={1.75} />
+              )}
+              {exporting
+                ? isEn
+                  ? 'Rendering PNG...'
+                  : 'Đang tạo ảnh...'
+                : dlFeedback.done
+                ? isEn
+                  ? 'Downloaded PNG'
+                  : 'Đã tải ảnh PNG'
+                : isEn
+                ? 'Download PNG (1080p)'
+                : 'Tải ảnh PNG (1080p)'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-9 w-full rounded-[10px] border px-4 text-[12.5px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              style={{ borderColor: 'var(--hairline-strong)' }}
+            >
+              {isEn ? 'Close' : 'Đóng'}
+            </button>
+          </div>
+        </div>
+
+        {/* Right Preview Stage (scrollable inside max-h-[72vh] so modal never overflows screen) */}
+        <div
+          data-lenis-prevent
+          className="flex max-h-[72vh] items-start justify-center overflow-auto rounded-[16px] border p-4"
+          style={{ backgroundColor: 'var(--bg-card-subtle)', borderColor: 'var(--hairline)' }}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${ratio}-${preset}`}
+              ref={exportStageRef}
+              initial={reduced ? false : { opacity: 0.72, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduced ? undefined : { opacity: 0.72, scale: 0.985 }}
+              transition={{ duration: reduced ? 0 : DUR_FAST, ease: EASE_OUT }}
+              style={{
+                width: previewW,
+                height: previewH,
+                flexShrink: 0,
+                backgroundColor: palette.bgPage,
+                color: palette.textPrimary,
+                borderColor: palette.hairlineStrong,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderStyle: 'solid',
+                padding: 18,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                fontFamily: 'var(--font-sans)',
+              }}
+            >
+              {/* Card Header */}
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
+                <div>
+                  <div
+                    style={{
+                      display: 'inline-block',
+                      fontSize: 9.5,
+                      fontWeight: 700,
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase',
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      backgroundColor: palette.accentBadgeBg,
+                      color: palette.accentBadgeFg,
+                      marginBottom: 3,
+                    }}
+                  >
+                    {isEn ? 'CTU Timetable' : 'Thời khóa biểu'}
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                    {termLabel}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  {showIdentity && studentName ? (
+                    <div
+                      className="font-mono-num"
+                      style={{ fontSize: 10.5, fontWeight: 600, color: palette.textSecondary }}
+                    >
+                      {studentName} • {studentId}
+                    </div>
+                  ) : null}
+                  <div className="font-mono-num" style={{ fontSize: 10.5, fontWeight: 600, color: palette.textMuted }}>
+                    {sections.filter((s) => s.credits > 0).length} {isEn ? 'courses' : 'học phần'} • {totalCredits} TC
+                  </div>
+                </div>
               </div>
 
-              {/* Day column headers */}
-              {days.map((d, dIdx) => (
+              {/* Grid */}
+              <div
+                style={{
+                  flex: 1,
+                  marginTop: 12,
+                  marginBottom: 10,
+                  backgroundColor: palette.bgCard,
+                  border: `1px solid ${palette.hairlineStrong}`,
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  display: 'grid',
+                  gridTemplateColumns: `30px repeat(${days.length}, minmax(0, 1fr))`,
+                  gridTemplateRows: `26px repeat(${maxPeriod}, ${rowHeight}px)`,
+                }}
+              >
                 <div
-                  key={`h-${d}`}
                   style={{
-                    gridColumn: dIdx + 2,
+                    gridColumn: 1,
                     gridRow: 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 11,
-                    fontWeight: 500,
-                    color: textSecondary,
-                    borderBottom: `1px solid ${hairline}`,
-                    borderLeft: dIdx > 0 ? `1px solid ${hairline}` : undefined,
+                    fontSize: 9.5,
+                    fontWeight: 600,
+                    color: palette.textMuted,
+                    borderBottom: `1px solid ${palette.hairline}`,
+                    borderRight: `1px solid ${palette.hairline}`,
                   }}
                 >
-                  {d === 8 ? 'CN' : `Thứ ${d}`}
+                  {isEn ? 'P' : 'Tiết'}
                 </div>
-              ))}
 
-              {/* Period row labels & subtle background gridlines */}
-              {Array.from({ length: maxPeriod }, (_, pIdx) => {
-                const p = pIdx + 1;
-                return (
-                  <div key={`row-${p}`} className="contents">
-                    <div
-                      className="font-mono-num"
-                      style={{
-                        gridColumn: 1,
-                        gridRow: pIdx + 2,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 10,
-                        color: textMuted,
-                        borderBottom: p < maxPeriod ? `1px solid ${hairline}` : undefined,
-                        borderRight: `1px solid ${hairline}`,
-                      }}
-                    >
-                      <span>{p}</span>
-                    </div>
-                    {days.map((d, dIdx) => (
-                      <div
-                        key={`bg-${d}-${p}`}
-                        style={{
-                          gridColumn: dIdx + 2,
-                          gridRow: pIdx + 2,
-                          borderBottom: p < maxPeriod ? `1px solid ${hairline}` : undefined,
-                          borderLeft: dIdx > 0 ? `1px solid ${hairline}` : undefined,
-                        }}
-                      />
-                    ))}
-                  </div>
-                );
-              })}
-
-              {/* Merged continuous pastel course blocks synced with main Timetable */}
-              {blocks.map((b) => {
-                const colIdx = days.indexOf(b.weekday);
-                if (colIdx < 0) return null;
-                const pastel = getSharePastel(b.courseCode, darkCard);
-                return (
+                {days.map((d, dIdx) => (
                   <div
-                    key={b.key}
-                    title={`${b.courseCode} (${b.groupCode}) — ${b.courseName} · ${b.room} (${b.timeRange})`}
+                    key={`h-${d}`}
                     style={{
-                      gridColumn: colIdx + 2,
-                      gridRow: `${b.startPeriod + 1} / span ${b.span}`,
-                      margin: 3,
-                      padding: b.span === 1 ? '3px 6px' : '6px 7px',
-                      borderRadius: 9,
-                      backgroundColor: pastel.bg,
-                      border: `1px solid ${pastel.border}`,
-                      color: pastel.text,
+                      gridColumn: dIdx + 2,
+                      gridRow: 1,
                       display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      overflow: 'hidden',
-                      zIndex: 2,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: palette.textSecondary,
+                      borderBottom: `1px solid ${palette.hairline}`,
+                      borderLeft: dIdx > 0 ? `1px solid ${palette.hairline}` : undefined,
                     }}
                   >
-                    <div>
+                    {d === 8 ? (isEn ? 'Sun' : 'CN') : isEn ? `D${d}` : `T${d}`}
+                  </div>
+                ))}
+
+                {Array.from({ length: maxPeriod }, (_, pIdx) => {
+                  const p = pIdx + 1;
+                  return (
+                    <div key={`row-${p}`} className="contents">
+                      <div
+                        className="font-mono-num"
+                        style={{
+                          gridColumn: 1,
+                          gridRow: pIdx + 2,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 9.5,
+                          fontWeight: 600,
+                          color: palette.textMuted,
+                          borderBottom: p < maxPeriod ? `1px solid ${palette.hairline}` : undefined,
+                          borderRight: `1px solid ${palette.hairline}`,
+                        }}
+                      >
+                        <span>{p}</span>
+                      </div>
+                      {days.map((d, dIdx) => (
+                        <div
+                          key={`bg-${d}-${p}`}
+                          style={{
+                            gridColumn: dIdx + 2,
+                            gridRow: pIdx + 2,
+                            borderBottom: p < maxPeriod ? `1px solid ${palette.hairline}` : undefined,
+                            borderLeft: dIdx > 0 ? `1px solid ${palette.hairline}` : undefined,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  );
+                })}
+
+                {blocks.map((b) => {
+                  const colIdx = days.indexOf(b.weekday);
+                  if (colIdx < 0) return null;
+                  const pastel = getSharePastel(b.courseCode, preset);
+                  return (
+                    <div
+                      key={b.key}
+                      style={{
+                        gridColumn: colIdx + 2,
+                        gridRow: `${b.startPeriod + 1} / span ${b.span}`,
+                        margin: 2.5,
+                        padding: b.span === 1 ? '2px 5px' : '5px 6px',
+                        borderRadius: 8,
+                        backgroundColor: pastel.bg,
+                        border: `1px solid ${pastel.border}`,
+                        color: pastel.text,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        overflow: 'hidden',
+                        zIndex: 2,
+                      }}
+                    >
+                      <div>
+                        <div
+                          className="tabular-nums"
+                          style={{
+                            fontSize: 9,
+                            fontWeight: 800,
+                            color: pastel.text,
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {b.courseCode} • {b.groupCode}
+                        </div>
+                        {b.span >= 2 ? (
+                          <div
+                            style={{
+                              fontSize: 8.5,
+                              fontWeight: 600,
+                              color: pastel.subText,
+                              lineHeight: 1.25,
+                              marginTop: 2,
+                              display: '-webkit-box',
+                              WebkitLineClamp: b.span >= 3 ? 2 : 1,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {b.courseName}
+                          </div>
+                        ) : null}
+                      </div>
                       <div
                         className="tabular-nums"
                         style={{
-                          fontSize: 9.5,
-                          fontWeight: 700,
-                          color: pastel.text,
+                          fontSize: 8,
+                          color: pastel.subText,
                           lineHeight: 1.2,
+                          marginTop: 2,
                         }}
                       >
-                        {b.courseCode} • {b.groupCode}
+                        <div style={{ fontWeight: 700 }}>{b.room}</div>
+                        {b.span >= 2 ? <div>{b.timeRange}</div> : null}
                       </div>
-                      {b.span >= 2 ? (
-                        <div
-                          style={{
-                            fontSize: 9.5,
-                            fontWeight: 500,
-                            color: pastel.subText,
-                            lineHeight: 1.25,
-                            marginTop: 2,
-                            display: '-webkit-box',
-                            WebkitLineClamp: b.span >= 3 ? 2 : 1,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {b.courseName}
-                        </div>
-                      ) : null}
                     </div>
-                    <div
-                      className="tabular-nums"
-                      style={{
-                        fontSize: 8.5,
-                        color: pastel.subText,
-                        lineHeight: 1.2,
-                        marginTop: 2,
-                        opacity: 0.9,
-                      }}
-                    >
-                      <div style={{ fontWeight: 600 }}>{b.room}</div>
-                      {b.span >= 2 ? <div>{b.timeRange}</div> : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
 
-            {/* Footer */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                fontSize: 10,
-                color: textMuted,
-              }}
-            >
-              <span>CTU Planner</span>
-              <span>Không chính thức</span>
-            </div>
-          </motion.div>
+              {/* Footer */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontSize: 9.5,
+                  fontWeight: 600,
+                  color: palette.textMuted,
+                }}
+              >
+                <span>CTU Planner • ctu-planner.pages.dev</span>
+                <span>{isEn ? 'Unofficial student tool' : 'Không chính thức'}</span>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 rounded-[8px] border px-4 text-[13px]"
-            style={{ borderColor: 'var(--hairline-strong)' }}
-          >
-            Đóng
-          </button>
-          <button
-            ref={downloadBtnRef}
-            type="button"
-            disabled={exporting}
-            onClick={handleDownload}
-            className="relative inline-flex h-9 items-center gap-1.5 overflow-hidden rounded-[8px] px-4 text-[13px] font-medium"
-            style={{
-              backgroundColor: dlFeedback.done ? 'var(--positive)' : 'var(--accent)',
-              color: 'var(--accent-ink)',
-            }}
-          >
-            <BorderBeam triggerKey={dlFeedback.doneKey} color="#ffffff" radius={8} />
-            <AnimatePresence mode="wait" initial={false}>
-              {dlFeedback.done ? (
-                <motion.span
-                  key="dl-check"
-                  initial={{ scale: 0.5, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.6, opacity: 0 }}
-                  transition={SPRING_SNAPPY}
-                  className="inline-flex"
-                >
-                  <Check className="h-4 w-4" strokeWidth={2} />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="dl-icon"
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.6, opacity: 0 }}
-                  transition={SPRING_SNAPPY}
-                  className="inline-flex"
-                >
-                  <Download className="h-4 w-4" strokeWidth={1.5} />
-                </motion.span>
-              )}
-            </AnimatePresence>
-            {exporting ? 'Đang tạo ảnh' : dlFeedback.done ? 'Đã tải ảnh' : 'Tải ảnh PNG'}
-          </button>
-        </div>
+      </div>
     </AnimatedModal>
   );
 }

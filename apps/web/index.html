@@ -5,17 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <title>CTU Planner — GPA, tín chỉ và thời khóa biểu</title>
     <meta
       name="description"
-      content="Công cụ cục bộ giúp sinh viên Đại học Cần Thơ theo dõi GPA, tín chỉ tốt nghiệp và xếp thời khóa biểu. Không phải sản phẩm chính thức của Trường Đại học Cần Thơ."
+      content="Công cụ cục bộ giúp sinh viên Đại học Cần Thơ theo dõi GPA, tính điểm thi cuối kỳ, tín chỉ tốt nghiệp và thời khóa biểu. Không phải sản phẩm chính thức của Trường Đại học Cần Thơ."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ctu-planner.pages.dev/app/" />
+    <meta property="og:title" content="CTU Planner — GPA, tín chỉ và thời khóa biểu" />
+    <meta
+      property="og:description"
+      content="Mô phỏng GPA thang 4, tính điểm thi cuối kỳ, kéo-thả KHHT 168 tín chỉ và xuất ảnh thời khóa biểu. 100% lưu cục bộ."
+    />
+    <meta property="og:image" content="https://ctu-planner.pages.dev/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ctu-planner.pages.dev/assets/og-image.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ctu-planner-theme');
+          if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else if (saved === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
