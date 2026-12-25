@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowUpRight,
   Check,
   ExternalLink,
   FileText,
-  Globe,
   KeyRound,
   Puzzle,
   RefreshCw,
@@ -213,16 +211,6 @@ export function OnboardingView({ onTriggerSync, onImportJsonClick }: OnboardingV
               {isEn ? 'Import JSON Backup' : 'Nhập file JSON dự phòng'}
             </button>
           </div>
-
-          <a
-            href="/"
-            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-[12.5px] font-semibold text-[var(--text-secondary)] no-underline transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--hairline)' }}
-          >
-            <Globe className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-            {isEn ? 'Product Tour' : 'Xem trang giới thiệu'}
-            <ArrowUpRight className="h-3.5 w-3.5 opacity-60" strokeWidth={1.75} />
-          </a>
         </div>
 
       {/* 4-Step Guide Grid */}

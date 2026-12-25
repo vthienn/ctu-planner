@@ -152,60 +152,7 @@
             </div>
           </div>
 
-          <!-- [L1] Frosted Sync Guide Dossier 3D Fan-Out (4-Step Extension Sync Guide) -->
-          <div class="dossier-showcase reveal" id="dossier-showcase">
-            <div class="dossier-copy">
-              <span class="widget-tag">Hướng dẫn đồng bộ · Sổ Điểm Sync v0.2.2</span>
-              <h3 class="dossier-h3">Mở sổ để xem nhanh 4 bước đồng bộ từ cổng CTU</h3>
-              <p class="dossier-sub">
-                Bấm <strong>Mở sổ hướng dẫn</strong> (hoặc di chuột vào bìa kẹp) để xòe 4 thẻ thao tác theo đúng thứ tự. Bấm vào từng thẻ để mở thẳng trang cài tiện ích, cổng đăng nhập CTU hoặc ứng dụng web.
-              </p>
-              <button type="button" class="btn btn-secondary dossier-toggle-btn" id="dossier-toggle-btn" aria-expanded="false">
-                Mở sổ hướng dẫn (4 bước)
-              </button>
-            </div>
 
-            <div class="dossier-stage" id="dossier-stage">
-              <div class="dossier-backplate" aria-hidden="true">
-                <div class="dossier-clip"></div>
-                <span class="dossier-tab-code">SYNC · 4 BƯỚC</span>
-              </div>
-
-              <div class="dossier-sheets">
-                <a class="dossier-sheet sheet-1" href="https://microsoftedge.microsoft.com/addons/detail/meinpepnfmcmbhcccaghhgkningbpacb" target="_blank" rel="noopener">
-                  <span class="sheet-badge">Bước 01 · Cài đặt</span>
-                  <strong>Cài Sổ Điểm Sync trên Edge</strong>
-                  <span class="sheet-metric">Chỉ đọc · Miễn phí</span>
-                </a>
-                <a class="dossier-sheet sheet-2" href="https://dkmh.ctu.edu.vn/htql/sinhvien/hindex.php" target="_blank" rel="noopener">
-                  <span class="sheet-badge">Bước 02 · Cổng CTU</span>
-                  <strong>Vào Kế hoạch học tập &amp; bật Đồng bộ TKB</strong>
-                  <span class="sheet-metric">Mở ĐKHP 1 lần</span>
-                </a>
-                <a class="dossier-sheet sheet-3" href="/app/">
-                  <span class="sheet-badge">Bước 03 · Đồng bộ</span>
-                  <strong>Bấm Đồng bộ dữ liệu</strong>
-                  <span class="sheet-metric">D5050A0 &amp; TKB</span>
-                </a>
-                <a class="dossier-sheet sheet-4" href="/app/?tab=roadmap">
-                  <span class="sheet-badge">Bước 04 · Hoàn tất</span>
-                  <strong>Thả PDF cố vấn học tập</strong>
-                  <span class="sheet-metric">Đủ tiên quyết 168 TC</span>
-                </a>
-              </div>
-
-              <div class="dossier-cover" id="dossier-cover" role="button" tabindex="0" aria-label="Mở sổ hướng dẫn 4 bước đồng bộ tiện ích">
-                <div class="dossier-cover-top">
-                  <span class="dossier-stamp">SỔ TAY ĐỒNG BỘ</span>
-                  <span class="dossier-id tabular-nums">Sổ Điểm Sync v0.2.2</span>
-                </div>
-                <div class="dossier-cover-mid">
-                  <div class="dossier-cover-title">4 Bước Đồng Bộ Tiện Ích CTU</div>
-                  <div class="dossier-cover-hint">Chạm hoặc di chuột để xòe 4 thẻ hướng dẫn &rarr;</div>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -876,42 +823,7 @@
         bentoIo.observe(bentoSection);
       }
 
-      // [L1] Frosted Academic Dossier 3D Fan-Out Controller
-      const dossierShowcase = document.getElementById('dossier-showcase');
-      const dossierStage = document.getElementById('dossier-stage');
-      const dossierToggleBtn = document.getElementById('dossier-toggle-btn');
-      const dossierCover = document.getElementById('dossier-cover');
-      let dossierPinnedOpen = false;
-
-      function syncDossierUi(open) {
-        dossierShowcase?.classList.toggle('open', open);
-        dossierToggleBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (dossierToggleBtn) {
-          dossierToggleBtn.textContent = open ? 'Đóng sổ hướng dẫn' : 'Mở sổ hướng dẫn (4 bước)';
-        }
-      }
-
-      dossierToggleBtn?.addEventListener('click', () => {
-        dossierPinnedOpen = !dossierPinnedOpen;
-        syncDossierUi(dossierPinnedOpen);
-      });
-      dossierCover?.addEventListener('click', () => {
-        dossierPinnedOpen = !dossierPinnedOpen;
-        syncDossierUi(dossierPinnedOpen);
-      });
-      dossierCover?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          dossierPinnedOpen = !dossierPinnedOpen;
-          syncDossierUi(dossierPinnedOpen);
-        }
-      });
-      dossierStage?.addEventListener('pointerenter', () => {
-        if (!dossierPinnedOpen) dossierShowcase?.classList.add('open');
-      });
-      dossierStage?.addEventListener('pointerleave', () => {
-        if (!dossierPinnedOpen) dossierShowcase?.classList.remove('open');
-      });
+      // (4-step sync guide is now a clean static/hover SaaS card; no JS controller needed)
 
       // [L2] Local-First Bezier Data Pulse & External Cloud Circuit-Breaker Simulator
       const archSimBtn = document.getElementById('arch-sim-btn');

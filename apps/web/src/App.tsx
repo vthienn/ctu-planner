@@ -30,6 +30,7 @@ import { usePlannerStore, type NavTab } from './store';
 import { syncFromExtension } from './extensionBridge';
 import { CommandPalette } from './components/CommandPalette';
 import { ArcSunMoonToggle, SyncStateMachinePill } from './components/CreativeAcademicWidgets';
+import { ExpandableTabs, type ExpandableTabItem } from './components/ui/expandable-tabs';
 import { SemesterSlideDeckModal } from './components/SemesterSlideDeckModal';
 import { ConsentModal } from './components/ConsentModal';
 import { SupportModal } from './components/SupportModal';
@@ -897,56 +898,33 @@ export function App() {
             </main>
           </div>
 
-          {/* Clean Flat Mobile 5-Tab + More Bottom Navigation (< 768px) */}
-          <nav
-            aria-label="Mobile navigation"
-            className="fixed bottom-0 left-0 right-0 z-30 grid h-[64px] grid-cols-6 items-center border-t px-1 backdrop-blur-md md:hidden"
-            style={{ backgroundColor: 'var(--bg-glass)', borderColor: 'var(--hairline)' }}
-          >
-            {(
-              [
-                { id: 'overview', label: t('nav.overview'), icon: LayoutDashboard },
-                { id: 'grades', label: t('nav.gradesShort'), icon: BookOpen },
-                { id: 'progress', label: t('nav.progressShort'), icon: TrendingUp },
-                { id: 'roadmap', label: t('nav.roadmapShort'), icon: Compass },
-                { id: 'timetable', label: t('nav.timetableShort'), icon: CalendarDays },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id && !moreOpen;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setMoreOpen(false);
-                  }}
-                  className="relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-[10.5px] font-semibold"
-                  style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
-                >
-                  {active ? (
-                    <MotionHighlightPill
-                      layoutId="mobile-nav-pill"
-                      className="rounded-[10px]"
-                      style={{ backgroundColor: 'var(--accent-subtle)' }}
-                    />
-                  ) : null}
-                  <Icon className="relative z-10 h-[18px] w-[18px]" strokeWidth={active ? 2 : 1.65} />
-                  <span className="relative z-10 max-w-full truncate">{item.label}</span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setMoreOpen((v) => !v)}
-              className="relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-[10.5px] font-semibold"
-              style={{ color: moreOpen ? 'var(--accent)' : 'var(--text-muted)' }}
-            >
-              <MoreHorizontal className="h-[18px] w-[18px]" strokeWidth={1.7} />
-              <span className="max-w-full truncate">{t('nav.more')}</span>
-            </button>
-          </nav>
+          {/* ExpandableTabs Floating Mobile Bottom Navigation (< 768px) */}
+          <div className="pointer-events-none fixed bottom-3 left-0 right-0 z-30 flex justify-center px-3 md:hidden">
+            <ExpandableTabs
+              ariaLabel="Mobile navigation"
+              className="pointer-events-auto max-w-full overflow-x-auto"
+              activeId={moreOpen ? 'more' : activeTab}
+              onSelect={(id) => {
+                if (id === 'more') {
+                  setMoreOpen((v) => !v);
+                } else {
+                  setActiveTab(id as NavTab);
+                  setMoreOpen(false);
+                }
+              }}
+              tabs={
+                [
+                  { id: 'overview', title: t('nav.overview'), icon: LayoutDashboard },
+                  { id: 'grades', title: t('nav.gradesShort'), icon: BookOpen },
+                  { id: 'progress', title: t('nav.progressShort'), icon: TrendingUp },
+                  { id: 'roadmap', title: t('nav.roadmapShort'), icon: Compass },
+                  { id: 'timetable', title: t('nav.timetableShort'), icon: CalendarDays },
+                  { type: 'separator', id: 'sep-more' },
+                  { id: 'more', title: t('nav.more'), icon: MoreHorizontal },
+                ] satisfies ExpandableTabItem[]
+              }
+            />
+          </div>
 
           {/* Mobile More Bottom Sheet */}
           <AnimatePresence>
